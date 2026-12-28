@@ -155,7 +155,11 @@ DIRECTION = {
     'warning': ('animated', NATURAL + 'You are %s, dying, and you suddenly realise something terrible is about to happen to the whole world: quiet and grave, the worry growing with every word, the last word left hanging as if you were cut off.' % STAR),
     # (2026-12-27, the user: "the no sounds stupid and needs to be redone") not a cry any more: it goes out of him
     'itbegan': ('animated', NATURAL + 'You are %s, badly hurt, looking up as the sky breaks open over your people. The thing you have feared for centuries has just happened. First "No": short, low, under your breath, all the air going out of you, stunned, like a man who sees it and does not want to. A real silence. Then "it has already started": quiet, hoarse, grave, slowly understanding it, the voice heavy with dread and going DOWN to the last word. Never shouted, never stretched, never a question, never theatrical.' % STAR),
-    # (and again the same day: "worse, no emotion and very flat") three ways to feel it (tools/begun_takes.py)
+    # (and again the same day: "worse, no emotion and very flat") three ways to feel it (tools/line_ways.py)
+    # (2026-12-27, the user: "that entire line needs to be re done because it sounds bad and has a hmmm in it") the coupon, said through, three ways (tools/line_ways.py)
+    'confide': ('animated', NATURAL + 'You are %s, sitting down beside somebody after a hard fight, turning an old ticket over in your fingers, telling them the truth at last. Warm, intimate, a real smile in the voice: "I knew it was real" lightly, "the moment I saw it" tender and amused. You look up from the ticket. "I had to see..." slower, drawn out, wondering. A pause, eye to eye. Then "if YOU were": "you" long, deep and full of meaning, "were" falling softly after it. Never flat, never a question.' % STAR),
+    'moved': ('animated', NATURAL + 'You are %s, and you have waited centuries for this person. You hold their ticket, and it moves you: the voice rich, low, thick with feeling, taking its time. "I knew it was real, the moment I saw it", a wondering confession, the pitch lifting on "real". "I had to see...", a breath caught in it. Then "if YOU were", with deep respect, "you" the heart of the whole line, swelling and landing. Heartfelt, musical, alive, never read out.' % STAR),
+    'testing': ('animated', NATURAL + 'You are %s, sly and proud of your own trick, holding up a ticket you once called a fake: "I KNEW it was real, the moment I SAW it", playful, a chuckle behind it, the voice dancing. Then the smile goes. "I had to see...", leaning in, suddenly serious and quiet. Then "if YOU were", slow, weighty, admiring, "you" the biggest word, going down on "were". Charismatic, full of changes, never monotone.' % STAR),
     'horror': ('excited', NATURAL + 'You are %s, on your knees and bleeding, and the sky has just been torn open over everybody you love. "No!" bursts out of you: a gasp of pure horror, the voice jumping up and cracking. You cannot breathe for a moment. Then "it has already STARTED!", loud, shaking, terrified, over the roar of it, climbing to "started" and breaking on it. Huge raw fear, wide eyes, nothing held back.' % STAR),
     'heartbreak': ('excited', NATURAL + 'You are %s, dying, watching the end of the world you guarded for centuries, and it is too late. "No..." is torn out of you, aching, the voice trembling and close to tears, swelling and then giving way. Then "it has already started": choked, sobbing under the words, "already" wrung out of you, the voice cracking on "started" as you realise you failed them. Enormous grief, never flat, never calm.' % STAR),
     'desperate': ('excited', NATURAL + 'You are %s, wounded, trying to get up, shouting at the sky in anguish. "No!" from the bottom of the chest, furious and pleading at once, hoarse. A ragged breath. Then "it has ALREADY started!", panicked, urgent, the pitch leaping up on "already" and crashing down on "started", turning to the only person who can stop it. Passionate, frantic, full of voice.' % STAR),
@@ -946,7 +950,7 @@ PARTS = {
 LIFT = {'soul_call.0': -1.5, 'soul_call.1': -1.5, 'soul_call.3': -2.0, 'soul_ask.0': -4.0, 'soul_ask.1': -0.5, 'soul_ask.2': 1.0, 'soul_ask.3': 2.5, 'finale_told.0': -1.0,
         'finale_entrance.0': -2.0, 'finale_entrance.2': 2.5, 'finale_greet1.0': 1.0, 'finale_getup.1': 1.5, 'finale_ann_melvin.1': -2.0, 'finale_ann_melvin.2': 2.0}          # dB over the rest of its line
 PARTS['tale_ofcourse'] = [("Of course he did.", 'ofcourse', 0.34), ("He can't keep MY NAME out of his mouth.", 'myname', 0)]
-PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it.", 'knewit', 0.55), ("I had to see...", 'hadtosee', 0.95), ("if YOU were.", 'ifyou', 0)]
+PARTS['tale_coupon'] = [("I knew it was real, the moment I saw it. I had to see...", 'testing', 0.9), ("if YOU were.", 'testing', 0)]
 ONCE = 88          # the tick of the line "Not one time." starts on
 PARTS['tale_throne'] = [("You see that throne up there?", 'upthere', 0.55), ("I never sat on it.", 'neversat', 1.15), ("Not one time.", 'notonce', 0)]
 PARTS['soul_call'] = [("My brothers...", 'callone', 0.5), ("My brothers... my sisters.", 'sisters', 1.0), ("This is the last fight of our people.", 'lastfight', 0.95), ("And I cannot win it alone.", 'notalone', 0)]
@@ -979,7 +983,7 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'p4_quetzal.0': ["Ketsalkóatl!!", "Quetzalcóóóatl!!"], 'p4_kukul.0': ["Kukulkán!!", "Kukulkáááán!!"], 'p4_meet.0': ["Come DOWN!! and meet the one who wants... MY THRONE!!"], 'p4_dance.1': ["It is a DANCE!"], 'p4_dance.3': ["or... FALL."],
         'p4_muchachas.0': ["HEEEY! Where are my muchaaachas?!"], 'p4_honor.0': ["Señores."], 'p4_honor.2': ["But I need you to play one last song... for me."],
         'tale_howgot': ["Do you wanna know how I got this scar?"], 'tale_askme': ["Did he say anything... about ME?", "Did he say anything about MEEE?"], 'tale_ofcourse.0': ["Of COURSE he did!"],
-        'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_coupon.1': ["I had to seeee..."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."], 'tale_coupon.2': ["If YOOOU were.", "If... YOU... were."],
+        'tale_ofcourse.1': ["He can't keep my name... out of his MOUTH."], 'tale_throne.1': ["I never... sat on it."], 'tale_throne.2': ["Not... one... time.", "Not one time..."],
         'soul_call.0': ["My brotherrrs..."], 'soul_call.1': ["My brothers. My sisters."], 'soul_baked': ["You know, it's not right to go into a fight... HALF BAKED."], 'soul_ask.1': ["Give me your HEARTS!"], 'soul_ask.2': ["Give me your SOOOULS!"], 'soul_ask.3': ["Grant me... your STRENGTH!!", "GRANT ME YOUR STREEENGTH!"], 'soul_final': ["The Final GAR-dee-un.", "The Final... Gardian.", "The Final Gardeeun."], 'soul_iam': ["I... am Papon."],
         'death_notyet.0': ["No.", "Hhh... no."], 'death_notyet.1': ["Not yet.", "Not... yet."], 'death_notyet.2': ["I can still", "I... can still..."], 'death_one': ["You know the one.", "You know... which one.", "You... know the one..."],
         'death_itsyou.0': ["So... it really... is true.", "So. It really is true."], 'death_itsyou.1': ["It's... YOU.", "It is you."], 'death_warrior.0': ["The warrior."], 'death_warrior.1': ["From the prophecy.", "Of the prophecy."],
@@ -1359,7 +1363,7 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
-    # (2026-12-27, by the picture of each: spectrograms and pitch) both halves out of one take (BORROWED, tools/begun_takes.py): "No" torn up from 110 to 360 Hz, cracking, and all the way down again; "already" 265,
+    # (2026-12-27, by the picture of each: spectrograms and pitch) both halves out of one take (BORROWED, tools/line_ways.py): "No" torn up from 110 to 360 Hz, cracking, and all the way down again; "already" 265,
     # a catch, "started" 410 breaking down to 280 (a low, quiet one before it, 130 to 100 Hz, was "no emotion and very flat")
     # "Encore?" up, "amigo" let go, a second of nothing, "ANYTHING" 230 down to 110; "GOING" and "HERE" both at 290, the show straight after; "peace" let down, "AND" up at 305 and "salsa" down from it
     'death_begun.0': 0, 'death_begun.1': 0, 'landed3': 14, 'kite0': 29, 'kill1': 38,
@@ -1377,7 +1381,7 @@ PICKED = {
           'p4_muchachas.0': 33, 'p4_honor.0': 32, 'p4_honor.1': 82, 'p4_honor.2': 36, 'p4_dance.0': 90, 'p4_dance.1': 75, 'p4_dance.2': 91, 'p4_dance.3': 86,
           # (2026-12-24, scene 5) by word: "this scar" in one breath on one s, a fifth under the line; "me" swoops 150 to 300 Hz and hangs there; "did" lands at 100 Hz; "MY NAME" the
           # longest, swelling, "out of his mouth" thrown away; "real" the top of its line; "see" held level for half a second; "YOU" 150 to 260 Hz and the longest, "were" down to 95
-          'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 35, 'tale_coupon.2': 46,
+          'tale_howgot': 17, 'tale_askme': 65, 'tale_ofcourse.0': 24, 'tale_ofcourse.1': 5, 'tale_coupon.0': 0, 'tale_coupon.1': 0,
           # the throne: asked low and easy (135 to 200 Hz); a plain fact, down to 78 Hz; three words with air between them, all the way down to 67
           'tale_throne.0': 4, 'tale_throne.1': 9, 'tale_throne.2': 50,
           # (2026-12-24) by pitch and push: climbs to the top of his voice on "I AM" (259 to 317 Hz); loud to the last word (342 to 370 Hz)
@@ -1398,10 +1402,13 @@ PICKED = {
           'soul_baked': 19, 'soul_iam': 24, 'soul_final': 64}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 # (part, take): the take of another line it is cut out of
-BORROWED = {('death_begun.0', 0): ('death_begun_horror', 68), ('death_begun.1', 0): ('death_begun_horror', 68)}
-CUT = {('death_begun.0', 0): 1.10, ('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
+# (the coupon, 2026-12-27: "knew" up to 200 Hz, "real" 230, let down over "see"; "YOU" 205 and all the way down to 85 on "were")
+# the pad's "Hmm" left on a part in the middle of a line that is locked with its timing: seconds of the BUILT line that are silence (2026-12-27; found with every take that is `uncut`)
+HUSHED = {'truck_who': (1.50, 9), 'tale_ofcourse': (1.18, 1.92)}
+BORROWED = {('tale_coupon.0', 0): ('tale_coupon_testing', 10), ('tale_coupon.1', 0): ('tale_coupon_testing', 10), ('death_begun.0', 0): ('death_begun_horror', 68), ('death_begun.1', 0): ('death_begun_horror', 68)}
+CUT = {('tale_coupon.0', 0): 3.40, ('tale_coupon.1', 0): 0.93, ('death_begun.0', 0): 1.10, ('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
 # (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)
-FROM = {('death_begun.1', 0): 1.10, ('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
+FROM = {('tale_coupon.1', 0): 3.40, ('death_begun.1', 0): 1.10, ('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
 # (line, take): dB off everything over 4.5 kHz (two words that are half S)
 SOFTER = {('soul_call.1', 8): 5}
 # a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing
@@ -2060,7 +2067,7 @@ def beats(lengths):
     # the coupon he called a fraud, out of his wing (p4.coupon_out): "I knew it was real, the moment I saw it. I had to see... if YOU were."
     b['p4.coupon_out'] = b['p4.throne'] + L('tale_throne') + 30
     b['p4.coupon'] = b['p4.coupon_out'] + 34
-    b['p4.you'] = b['p4.coupon'] + 120                                      # "...if YOU were.", a breath before it
+    b['p4.you'] = b['p4.coupon'] + int(round(lengths.get('tale_coupon/1', 3.9) * 20))                                      # "...if YOU were.", a breath before it
     b['p4.coupon_away'] = b['p4.coupon'] + L('tale_coupon') + 18
     b['p4.prophecy_end'] = b['p4.coupon_away'] + 22
     # P4_THRONE: Moctezuma, on the edge of that stage, and what each word of it cuts to: his gates, his gold (p4.gold), his city (p4.city), his throne (p4.seat), and
@@ -2320,10 +2327,13 @@ def joined(line, meta):
     out, takes, joined.starts, at = [], {}, [], 0
     for i, (_, _, gap) in enumerate(PARTS[line]):
         part = '%s.%d' % (line, i)
-        info = meta.get(part)
-        if not info or any(info.get(k) != v for k, v in signature(part).items()):
+        info = meta.get(BORROWED.get((part, PICKED.get(part)), (part,))[0])
+        if (part, PICKED.get(part)) in BORROWED:
+            takes[part] = PICKED[part]
+        elif not info or any(info.get(k) != v for k, v in signature(part).items()):
             return None
-        takes[part] = pick(part, info)[0]
+        else:
+            takes[part] = pick(part, info)[0]
         y, sr = taken(part, takes[part])
         y = trim(y, sr, -36, 0.03, 0.12 if gap else 0.25)
         level = pyloudnorm.Meter(sr, block_size=min(0.4, 0.9 * len(y) / sr)).integrated_loudness(y)
@@ -2375,7 +2385,7 @@ def build(meta, only=None):
             y, sr, takes = parts
             print('%s: %s' % (line, takes))
             k, key = 0, (0,)
-            info = {'takes': [{'heard': ' '.join(meta[p]['takes'][i]['heard'] for p, i in takes.items())}]}
+            info = {'takes': [{'heard': ' '.join(meta[BORROWED.get((p, i), (p, i))[0]]['takes'][BORROWED.get((p, i), (p, i))[1]]['heard'] for p, i in takes.items())}]}
         else:
             k, key = pick(line, info)
             if k is None:
@@ -2392,6 +2402,11 @@ def build(meta, only=None):
         y = loudness(head(trim(y, sr), sr) if line.startswith(('truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_')) or line in ('salud', 'p4_quetzal', 'p4_kukul', 'p4_meet') else trim(y, sr, -36, 0.08) if line.startswith('finale_') else trim(y, sr), sr)
         if line.startswith('finale_'):
             y = finale_master(y, sr)
+        if line in HUSHED:
+            a, b, f = int(HUSHED[line][0] * sr), min(len(y), int(HUSHED[line][1] * sr)), int(.03 * sr)
+            y = y.copy()
+            y[a:a + f] *= np.linspace(1, 0, f)
+            y[a + f:b] = 0
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, 'l.wav')
             soundfile.write(wav, y, sr, subtype='PCM_16')
