@@ -29,8 +29,8 @@ final class Story {
     static final Map<String, List<BossState>> SCENES = new LinkedHashMap<>();
 
     static {
-        // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar
-        SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR));
+        // his whole entrance is one scene, as it plays: the unmasking, the leap, the tequila, the roar, "feeling... weak?"
+        SCENES.put("truck", List.of(TRUCK, LEAP_OUT, CHUG, ROAR, WEAK));
         // three quarters of him gone: the blood, the apron, the salt, the scream, wherever the fight was (boss/SaltScene)
         SCENES.put("salt", List.of(P2_KNEEL, P2_TALK, P2_SEASON, P2_SCREAM));
         // his coliseum, and his band asleep in it, to the count (boss/WakeScene)
@@ -70,7 +70,7 @@ final class Story {
     }
 
     /** The tequila's part of the entrance: he is out in the road, turned round to you. */
-    static boolean road(BossState s) { return s == CHUG || s == ROAR; }
+    static boolean road(BossState s) { return s == CHUG || s == ROAR || s == WEAK; }
 
     /** Your mark (Cinematic.yourMark). */
     Vec3 you(BossState s) { return road(s) ? new Vec3(1.2, 0, 2.4) : you; }
@@ -151,13 +151,14 @@ final class Story {
         Vec3 throne = new Vec3(0, Coliseum.rowHeight(3) + 2, -Math.round(Coliseum.B + 2 + 3.5));
         Vec3 moon = new Vec3(0, Math.sin(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST, -Math.cos(PaponBossEntity.MOON_ELEV) * PaponBossEntity.MOON_DIST);
         Vec3 head = null, f;
-        int n = length(s), form = s.intro() || s == ROAR ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() || s == P2_ROSE ? 2 : 3;
+        int n = length(s), form = s.intro() || s == ROAR || s == WEAK ? 0 : s.ordinal() < P3_KNOCKBACK.ordinal() || s == P2_ROSE ? 2 : 3;
         for (int t = 0; t < n; t++) {
             switch (s) {
                 case TRUCK -> {
                     for (String l : new String[]{"look", "where", "fraud", "who", "well", "manager"}) if (t == beat("truck." + l, -1)) say(t, "truck_" + l, "him");
                     if (t == beat("truck.chef", -1)) say(t, "truck_chef", "little");
                 }
+                case WEAK -> { if (t == PaponBossEntity.WEAK_LINE) say(t, "weak", "him"); }
                 case P6_OPEN -> { for (String[] l : com.groid.papon.boss.ShopCues.LINES) if (t == com.groid.papon.boss.ShopScene.at(l[0])) say(t, l[1], "him"); }
                 case LEAP_OUT -> {
                     double p = Mth.clamp((t - 7) / 13.0, 0, 1);

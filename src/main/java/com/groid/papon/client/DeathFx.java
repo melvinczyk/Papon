@@ -577,7 +577,12 @@ public final class DeathFx {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         PaponBossEntity b = boss();
         float gone = b == null ? -1 : played(b.getBossState(), b.ticksInState());
-        if (gone < 0) { if (b != null) farewell = null; return; }
+        // (once a death: on a slow game his clock steps back a few ticks now and then, and every time it came past the first chord again there was one more of the song on top, five of them: 2026-12-27)
+        if (b != null && farewell != null && (b.getBossState() != BossState.P5_FAREWELL || gone < -200)) {
+            Minecraft.getInstance().getSoundManager().stop(farewell);
+            farewell = null;
+        }
+        if (gone < 0) return;
         if (farewell != null || gone > 20) return;
         farewell = new Farewell();
         Minecraft.getInstance().getSoundManager().play(farewell);

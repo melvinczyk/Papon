@@ -576,7 +576,8 @@ public final class Cinematic {
             int which = t < 18 ? -2 : -3;
             boolean first = truckShot != which;
             truckShot = which;
-            if (which == -2) return new Shot(b.position().add(f.scale(h * 2.5)).add(right.scale(h * 0.9)).add(0, h * 0.35, 0), b.position().add(0, h * 0.5, 0), 56, -3, first);
+            // (no farther off than this: the truck is behind you, and a camera in its wall was pushed up on its roof, 2026-12-27)
+            if (which == -2) return new Shot(b.position().add(f.scale(h * 1.7)).add(right.scale(h * 0.6)).add(0, h * 0.3, 0), b.position().add(0, h * 0.5, 0), 66, -3, first);
             double k = smooth(Mth.clamp((t - 18) / 70.0, 0, 1));
             return new Shot(b.position().add(f.scale(h * (2.1 - 0.4 * k))).add(right.scale(-h * 0.45)).add(0, h * 0.42, 0), b.position().add(0, h * 0.44, 0), 48, 3, first);
         }

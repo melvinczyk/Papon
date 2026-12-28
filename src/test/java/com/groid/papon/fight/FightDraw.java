@@ -879,6 +879,8 @@ final class FightDraw {
         if (truck) {
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TruckCues.CUES) cues.add(cue(q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
             for (com.groid.papon.boss.TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(cue(story.start(CHUG) + q.at(), q.sound(), new Vec3(q.x(), q.y(), q.z()), q.volume(), q.pitch()));
+            // (PaponBossEntity.tickWeak)
+            cues.add(cue(story.start(WEAK) + com.groid.papon.boss.PaponBossEntity.WEAK_PULSE, "minecraft:block.beacon.deactivate", new Vec3(1.2, 1.4, 5.2), 3, 0.7F));
         }
         if (scene.equals("apology")) {
             for (JsonObject q : AuraCritic.sounds(story)) cues.add(q);

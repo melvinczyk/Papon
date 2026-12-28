@@ -65,6 +65,7 @@ public final class GuardianFx {
     /** {@code seats}: the stands' (as they are given: theirs go in the order of ColiseumCrowdRenderer.threshold); {@code band}: the thirteen, as they stand. */
     public static TaleFx.Frame at(BossState s, float t, Vec3 him, Him face, List<Coliseum.Seat> seats, List<Vec3> band, Vec3 eye) {
         TaleFx.Frame f = new TaleFx.Frame();
+        lens = eye;
         switch (s) {
             case P4_SOULS -> souls(f, t, him.add(0, 1.6, 0), seats, band, eye);
             case P4_HALFBAKED -> { streaks(f, t, him); eyes(f, t, face); burst(f, t - at("flash"), him); house(f, t - at("flash")); }
@@ -128,6 +129,10 @@ public final class GuardianFx {
             }
         }
     }
+
+    /** Where it is all seen from: a petal that hops up in front of that is as big as the moon (one was, yellow, over the arrow going into it: 2026-12-27). */
+    private static Vec3 lens = Vec3.ZERO;
+    private static boolean inTheEye(Vec3 petal) { return petal.distanceToSqr(lens) < 6; }
 
     private static final int LONGEST = 70;
 
@@ -436,6 +441,7 @@ public final class GuardianFx {
             float sway = down ? 0 : Mth.sin(d * 0.06F + i) * 0.5F, spin = down ? i : d * (0.05F + 0.08F * rnd(i, 5)) + i, tip = down ? 1.5708F : d * 0.07F * (0.4F + rnd(i, 6)) + i;
             Vec3 p = new Vec3(Math.cos(a) * r * 46 * out + sway, Math.max(y, lies), 1 + Math.sin(a) * r * 36 * out);
             Vec3 x = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(0.095), z = new Vec3(-Math.sin(spin) * Math.sin(tip), Math.cos(tip), Math.cos(spin) * Math.sin(tip)).scale(0.14);
+            if (inTheEye(p)) continue;
             TaleFx.quad(f, p.subtract(x).subtract(z), p.add(x).subtract(z), p.add(x.scale(0.7)).add(z), p.subtract(x.scale(0.7)).add(z), MARIGOLD[i % 3], 0.85F * there, 0.7F * there);
         }
     }
@@ -492,6 +498,7 @@ public final class GuardianFx {
             float beat = (t * (0.13F + 0.05F * rnd(i, 71)) + rnd(i, 72)) % 1;
             double a = rnd(i, 73) * 6.283, r = 2.5 + 15 * Math.sqrt(rnd(i, 74)), high = 0.06 + 1.5 * now * (0.4 + 0.6 * rnd(i, 75)) * 4 * beat * (1 - beat), w = 0.07 + 0.07 * rnd(i, 76), turn = t * 0.5 + i;
             Vec3 p = GuardianScene.MARK.add(Math.cos(a) * r, high, Math.sin(a) * r), x = new Vec3(Math.cos(turn) * w, 0.4 * w, Math.sin(turn) * w), y = new Vec3(-Math.sin(turn) * w, 0.5 * w, Math.cos(turn) * w);
+            if (inTheEye(p)) continue;
             TaleFx.quad(f, p.subtract(x), p.subtract(y), p.add(x), p.add(y), MARIGOLD[i % 3], 0.8F, 0.8F);
         }
         for (int i = 0; i < 150; i++) {

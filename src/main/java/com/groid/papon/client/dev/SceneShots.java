@@ -97,7 +97,7 @@ final class SceneShots {
             last = s;
         }
         // one runs straight on into the next
-        if (n > 100 && more && over < 0 && STATES.get(QUEUE[at + 1]).contains(s)) next(tick);
+        if (n > 100 && more && over < 0 && STATES.get(QUEUE[at + 1]).contains(s)) { verdict(); next(tick); }
         boolean in = STATES.get(scene()).contains(s);
         if (over < 0) check(mc, b, s, in);
         if (in && over < 0) {
@@ -111,13 +111,17 @@ final class SceneShots {
         // and what you are left with once it lets go
         if (n > 100 && !in && over < 0) {
             over = tick;
-            List<BossState> missed = STATES.get(scene()).stream().filter(q -> !SEEN.contains(q)).toList();
-            if (!missed.isEmpty() && ARGS.length < 4) wrong("never played: " + missed);
-            for (var q : com.groid.papon.boss.GuardianBand.SAID) if (SEEN.contains(q.in()) && !HEARD.contains("voice.band." + q.line())) wrong("said, never heard: " + q.line());
-            if (SEEN.contains(BossState.P4_MUCHACHAS) && DRAWN.get() == 0) wrong("the muchachas were never drawn");
-            PaponMod.LOG.info("[check] {}: {} {}", scene(), WRONG.isEmpty() ? "PASS" : "FAIL", WRONG.isEmpty() ? BLACK.get() + " black frames" : WRONG);
+            verdict();
         }
         if (over > 0 && tick <= over + 60 && tick % 10 == 0) frame(mc, String.format(Locale.ROOT, "%s_%04d_after_%s_%03d", scene(), n + tick - over, s, t));
+    }
+
+    private static void verdict() {
+        List<BossState> missed = STATES.get(scene()).stream().filter(q -> !SEEN.contains(q)).toList();
+        if (!missed.isEmpty() && ARGS.length < 4) wrong("never played: " + missed);
+        for (var q : com.groid.papon.boss.GuardianBand.SAID) if (SEEN.contains(q.in()) && !HEARD.contains("voice.band." + q.line())) wrong("said, never heard: " + q.line());
+        if (SEEN.contains(BossState.P4_MUCHACHAS) && DRAWN.get() == 0) wrong("the muchachas were never drawn");
+        PaponMod.LOG.info("[check] {}: {} {}", scene(), WRONG.isEmpty() ? "PASS" : "FAIL", WRONG.isEmpty() ? BLACK.get() + " black frames" : WRONG);
     }
 
     /** What is wrong with the run itself or with the picture, whatever it looks like: said once each in the log ("[check]"), and all of it at the end of the scene. */
@@ -142,7 +146,8 @@ final class SceneShots {
         }
         // (killed by his fight in the middle of his death, and the film went on without anybody in it)
         if (mc.player.isDeadOrDying()) { wrong("you died in " + s); PaponMod.LOG.info("[check] {}: FAIL {}", scene(), WRONG); mc.stop(); }
-        if (mc.player.hurtTime > 0) wrong("you were hurt in " + s);
+        // (the first moments of a scene asked for by name are still the jump to it: a bowl built round you, or what hit you just before)
+        if (mc.player.hurtTime > 0 && b.ticksInState() > 12) wrong("you were hurt in " + s);
         if (s.theEnd() && b.ticksInState() > 45) {
             // (2026-12-25: he was at his jefe's side in the simulator, and on the stage in the game; the fight's serpents came back over them; you were in none of it)
             if (!mc.level.getEntitiesOfClass(com.groid.papon.boss.SkySerpentEntity.class, b.getBoundingBox().inflate(300)).isEmpty()) wrong("the fight's serpents are there in " + s);
@@ -199,11 +204,8 @@ final class SceneShots {
         BossState s = b.getBossState();
         boolean there = s == BossState.P2_ARRIVE && b.ticksInState() > 5 || !s.atWindow() && s.ordinal() > BossState.P2_ARRIVE.ordinal() && k > 20;
         if (!there || AutoShot.nearest(mc, com.groid.papon.boss.ColiseumCrowdEntity.class) == null) return;
-        if (scene().equals("death") && b.muertosFight()) {
-            // (after "guardian": the real way, a blow in the middle of the fight, with all of it round you)
-            if (k > 300 && k % 20 == 0) AutoShot.run("data merge entity @e[type=papon:papon_boss,limit=1,sort=nearest] {Health:1f}", "execute as @s run damage @e[type=papon:papon_boss,limit=1,sort=nearest] 1000 minecraft:player_attack by @s");
-            return;
-        }
+        // (after "guardian" with the dead all round you. Not by blows any more: no stage of his last phase can be skipped, and whoever stands still for them dies in El Juicio Final)
+        if (scene().equals("death") && b.muertosFight() && k < 200) return;
         asked = true;
         AutoShot.run("effect give @s regeneration 100000 4 true", "papon bossstate " + (ARGS.length > 3 ? ARGS[3] : ASK.get(scene())));
     }

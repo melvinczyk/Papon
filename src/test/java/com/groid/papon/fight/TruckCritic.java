@@ -72,6 +72,8 @@ final class TruckCritic implements SimScene {
         PANELS.put(30, new Panel("road.wrong", Take.Size.MEDIUM, List.of("him", "you"), Set.of("dominant")));
         PANELS.put(31, new Panel("road.look", Take.Size.CLOSE, List.of("him"), Set.of()));
         PANELS.put(33, new Panel("road.roar", Take.Size.CLOSE, List.of("him"), Set.of("dutch", "break:cam.speed", "break:cam.jerk")));
+        PANELS.put(-2, new Panel("road.weak", Take.Size.MEDIUM, List.of("him"), Set.of("dutch", "break:edit.length")));
+        PANELS.put(-3, new Panel("road.smirk", Take.Size.CLOSE, List.of("him"), Set.of("dutch")));
     }
 
     private final List<At> at;
@@ -213,10 +215,12 @@ final class TruckCritic implements SimScene {
         for (String b : new String[]{"dig", "out", "give", "take", "half", "blank", "lean", "turn", "point", "line", "fraud", "rip", "counter", "who", "tilt", "frozen", "down", "up", "end"}) beats.put("truck." + b, beat("truck." + b, 0));
         for (String b : new String[]{"reach", "out", "offer", "hold", "you", "eyes", "wide", "salud", "bottle", "up", "drip", "toss", "dizzy", "crash", "wrong", "lives", "look", "end"}) beats.put("tequila." + b, road(b));
         List<Integer> cues = new ArrayList<>(TruckCues.CUES.stream().map(TruckCues.Cue::at).toList());
+        cues.add(story.start(com.groid.papon.boss.BossState.WEAK) + com.groid.papon.boss.PaponBossEntity.WEAK_PULSE);
         for (TruckCues.Cue q : com.groid.papon.boss.TequilaCues.CUES) cues.add(road + q.at());
         // never dull: something is heard at least every second and a half, straight through the join, and everything that happens is heard within its first ticks
         List<Integer> heard = new ArrayList<>(cues);
         for (Story.Said s : story.said) for (int i = 0; i <= s.ticks(); i += 5) heard.add(s.at() + i);
+        heard.add(road("end") + 26);              // (the roar rings on, two seconds of it)
         java.util.Collections.sort(heard);
         for (int i = 1; i < heard.size(); i++) if (heard.get(i) - heard.get(i - 1) > 30) c.fail("truck.silence", null, heard.get(i - 1), String.format(Locale.ROOT, "%.1f s with no sound at all", (heard.get(i) - heard.get(i - 1)) / 20.0));
         beats.forEach((b, t) -> { if (cues.stream().noneMatch(q -> Math.abs(q - t) <= 9)) c.fail("truck.silence", null, t, b + " makes no sound"); });
