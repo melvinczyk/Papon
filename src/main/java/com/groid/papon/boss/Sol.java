@@ -109,6 +109,9 @@ public final class Sol {
         if (van != null && martillazoCd <= 0 && him.distanceTo(van) < 40) to.add(BossState.P3_MARTILLAZO);
     }
 
+    /** No machete for so long. */
+    void sheathe(int ticks) { macheteCd = Math.max(macheteCd, ticks); }
+
     void start(BossState s) {
         switch (s) {
             case P3_MACHETE -> macheteCd = 80;

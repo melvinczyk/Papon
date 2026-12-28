@@ -131,6 +131,7 @@ public final class Fight {
         float gold;
         /** Up in the air until then; -1 on their feet. */
         int outUntil = -1;
+        boolean changed;
         /** Stood where they would be standing, for the scene that is on. */
         boolean seated;
         /** Could fly before it (theirs again after). */
@@ -447,6 +448,18 @@ public final class Fight {
 
     // ------------------------------------------------------------------ what they do to him
 
+    /**
+     * Somebody hit him: a swing, a shot, his own van. Not what goes off beside one or by itself (Simply Swords' Tempest and its whirlwind, auras, burning, spells that just tick): that costs him what it
+     * costs him (toHim), but it is nothing he guards, steps out of the way of or bursts at.
+     */
+    public boolean blow(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        if (direct == boss) return false;
+        if (!(source.getEntity() instanceof ServerPlayer p) || direct instanceof CaravanEntity || direct instanceof Projectile) return true;
+        Challenger c = in.get(p.getUUID());
+        return direct == p && c != null && c.swingAt == now;
+    }
+
     /** What a blow is really worth, in his health: 0 and it does nothing. */
     public float toHim(DamageSource source, float amount) {
         FightRules r = FightRules.get();
@@ -530,11 +543,27 @@ public final class Fight {
         event.setAmount(c.raw);
     }
 
-    /** Nobody jumps higher than anybody else. */
+    /** Weapons' own (Simply Swords) that carry you along at three times anybody's speed, whatever the attribute says. */
+    private static final Set<ResourceLocation> CARRIED = Set.of(new ResourceLocation("simplyswords", "magislam"), new ResourceLocation("simplyswords", "fatal_flicker"));
+
+    /** Nobody jumps higher than anybody else, or is carried along faster. */
     @SubscribeEvent
     public static void onEffect(MobEffectEvent.Applicable event) {
-        if (event.getEffectInstance().getEffect() == MobEffects.JUMP && challenger(event.getEntity()) != null) event.setResult(Event.Result.DENY);
+        if (challenger(event.getEntity()) == null) return;
+        var e = event.getEffectInstance().getEffect();
+        if (e == MobEffects.JUMP || CARRIED.contains(ForgeRegistries.MOB_EFFECTS.getKey(e))) event.setResult(Event.Result.DENY);
     }
+
+    /** Something about them has changed (a potion, another weapon, a piece of armour): on their numbers again before the tick is out, not half a second later. */
+    private static void changed(LivingEntity e) {
+        Challenger c = challenger(e);
+        if (c != null) c.changed = true;
+    }
+
+    @SubscribeEvent public static void onAdded(MobEffectEvent.Added event) { changed(event.getEntity()); }
+    @SubscribeEvent public static void onRemoved(MobEffectEvent.Remove event) { changed(event.getEntity()); }
+    @SubscribeEvent public static void onExpired(MobEffectEvent.Expired event) { changed(event.getEntity()); }
+    @SubscribeEvent public static void onWorn(net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent event) { changed(event.getEntity()); }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurt(LivingHurtEvent event) {
@@ -633,6 +662,10 @@ public final class Fight {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !p.isAlive()) return;
         Challenger c = challenger(p);
         if (c == null || c.out()) return;
+        if (c.changed) {
+            c.changed = false;
+            of(p).even(p, FightRules.get());
+        }
         // (everybody on the ground: whatever lets them fly is let go of, wings too: the floor is where he fights)
         if ((p.getAbilities().flying || p.getAbilities().mayfly) && !p.isCreative() && !p.isSpectator()) {
             c.flew |= p.getAbilities().mayfly;
