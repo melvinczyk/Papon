@@ -120,8 +120,8 @@ public final class DeathAir {
 
     /** It is coming apart: bits of the top of the house, and their dust, all over the bowl. */
     private static void rubble(AuraFx.Frame f, BossState s, float t, Vec3 eye) {
-        if (s != BossState.P5_LOOSE && s != BossState.P5_THRONE || s == BossState.P5_LOOSE && t < at("quake")) return;
-        float much = s == BossState.P5_LOOSE ? ramp(t, at("quake"), at("wild")) : 1;
+        if (s != BossState.P5_LOOSE && s != BossState.P5_THRONE || s == BossState.P5_LOOSE && t < at("dark")) return;
+        float much = s == BossState.P5_LOOSE ? Math.max(0.3F * ramp(t, at("dark"), at("begun")), ramp(t, at("quake") - 20, at("wild"))) : 1;
         for (int i = 0; i < 90; i++) {
             if (rnd(i, 101) > much) continue;
             double q = rnd(i, 102) * 6.283, r = 6 + 30 * Math.sqrt(rnd(i, 103)), x = Math.cos(q) * r, z = -4 + Math.sin(q) * r * 1.15, high = 22 + 14 * rnd(i, 104);

@@ -64,6 +64,7 @@ public final class DeathFx {
         float ice = s == BossState.P5_LOOSE ? ramp(t, at("frost") - 6, at("frost") + 30) : s == BossState.P5_THRONE ? 1 - ramp(t, at("dawn"), at("dawn") + 24) : 0;
         if (ice > 0) thing(f, "end_frost", to(THRONE).scale(1.008F, 1.004F, 1.008F), ice);
         cracks(f, s, t);
+        if (s == BossState.P5_LOOSE) torn(f, t);
         if (s == BossState.P5_THRONE) storm(f, s, t);
         light(f, s, t);
         return f;
@@ -250,6 +251,78 @@ public final class DeathFx {
             float flash = 1 - ramp(q[0], 0, 9);
             TaleFx.glow(f, k.at().add(0, 0.6, 0), k.floor() ? 5 : 7, FALL, (0.24F * (k.floor() ? 1 : 1 - ramp(q[0], 4, 30)) + 0.55F * flash) * (1 - q[1]));
         }
+    }
+
+    private static final float[] RENT = {0.95F, 0.30F, 0.85F};
+
+    /** A place on the sky: degrees round from the throne's way, and up. */
+    private static Vec3 above(double az, double el) {
+        double a = Math.toRadians(az), e = Math.toRadians(el);
+        return SKY.add(new Vec3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).scale(FAR - 6));
+    }
+
+    /** The sky, broken like a window (DeathScene.torn), what comes out of it onto the house, and what goes out from him over the sand when he has not got hold of it any more. */
+    private static void torn(TaleFx.Frame f, float t) {
+        float much = DeathScene.torn(BossState.P5_LOOSE, t), flash = 0;
+        for (DeathScene.Lurch l : DeathScene.LURCHES) {
+            float d = t - l.when();
+            if (d < 0) continue;
+            flash = Math.max(flash, 1 - ramp(d, 0, 14));
+            if (d > 34) continue;
+            double r = 2 + 2.3 * d;
+            float a = 0.5F * (1 - d / 34) * (1 - d / 34);
+            for (int i = 0; i < 56; i++) {
+                double q = i * Math.PI / 28, e = q + Math.PI / 28;
+                Vec3 a0 = DeathScene.END.add(Math.cos(q) * r, 0.1, Math.sin(q) * r), b0 = DeathScene.END.add(Math.cos(e) * r, 0.1, Math.sin(e) * r);
+                TaleFx.quad(f, a0, b0, b0.add(0, 0.5 + 0.35 * l.hard(), 0), a0.add(0, 0.5 + 0.35 * l.hard(), 0), GILT, a, 0);
+                TaleFx.quad(f, a0, b0, b0.scale(1).add(DeathScene.END.subtract(b0).scale(0.22)), a0.add(DeathScene.END.subtract(a0).scale(0.22)), WARM, a * 0.7F, 0);
+            }
+        }
+        if (much > 0) for (int i = 0; i < 9; i++) {
+            // (two long ones right across it, the rest off the middle; and every one of them splits)
+            double way = i < 2 ? 14 + 176 * i : 360.0 * (i - 2) / 7 + 34 * rnd(i, 121);
+            rent(f, t, i, -12, 47, way, i < 2 ? 1.7 : 0.6 + 0.6 * rnd(i, 122), 1, much, flash, 0, 0);
+        }
+        int n = 0;
+        for (DeathScene.Bolt b : DeathScene.BOLTS) {
+            float d = t - b.when();
+            n++;
+            if (d < 0 || d > 16) continue;
+            // (it stands there and dies; it does not flicker)
+            float a = d < 3 ? 1 : 1 - ramp(d, 3, 16);
+            Vec3 foot = new Vec3(b.x(), 25, b.z()), top = new Vec3(b.x() * 0.45, 105, b.z() * 0.8);
+            bolt(f, top, foot, 400 + 37 * n + (int) (d / 6), 0.42, RENT, a);
+            bolt(f, top.lerp(foot, 0.45), foot.add(16 * (rnd(n, 125) - 0.5) + 9, 14, 6), 700 + 37 * n, 0.22, RENT, a * 0.8F);
+            TaleFx.glow(f, foot, 13, RENT, 0.7F * a);
+            TaleFx.glow(f, foot, 5, WHITE, a);
+            for (int i = 0; i < 18; i++) {
+                Vec3 v = new Vec3(rnd(i + n * 20, 126) - 0.5, 0.5 + rnd(i + n * 20, 127), rnd(i + n * 20, 128) - 0.5).scale(1.3);
+                TaleFx.glow(f, foot.add(v.scale(d)).add(0, -0.05 * d * d, 0), 0.55, WARM, a);
+            }
+        }
+    }
+
+    /** One crack of it from there, a length at a time as it goes, thinner and thinner; {@code from}: how much of the sky was torn before it began. */
+    private static void rent(TaleFx.Frame f, float t, int seed, double az, double el, double way, double long_, double thick, float much, float flash, float from, int deep) {
+        int links = deep == 0 ? 13 : 6;
+        for (int j = 0; j < links; j++) {
+            float k = ramp(much * 13.5F, from + j, from + j + 1);
+            if (k <= 0) return;
+            double turn = Math.toRadians(way + 96 * (rnd(seed * 13 + j, 123) - 0.5)), step = (3.2 + 4.2 * rnd(seed * 13 + j, 124)) * long_ * k, az1 = az + Math.cos(turn) * step * 1.35, el1 = Math.min(84, el + Math.sin(turn) * step);
+            Vec3 a = above(az, el), b = above(az1, el1), side = b.subtract(a).cross(a.subtract(SKY)).normalize();
+            double w0 = FAR * 0.0042 * thick * (1 - j / (double) links) * (0.6 + 0.6 * much) * (1 + 0.6 * flash), w1 = FAR * 0.0042 * thick * (1 - (j + 1) / (double) links) * (0.6 + 0.6 * much) * (1 + 0.6 * flash);
+            float lit = (0.80F + 0.20F * Mth.sin(t * 0.6F + seed * 2 + j)) * Math.min(1, much * 4);
+            // (many, one in the other: no edge to the light of it)
+            for (int q = 0; q < 5; q++) band(f, a, b, side, w0 * (2 + 2.2 * q), w1 * (2 + 2.2 * q), RENT, (0.16F - 0.022F * q) * lit * (1 + 0.8F * flash));
+            band(f, a, b, side, w0, w1, WHITE, lit);
+            if (deep < 2 && j % 3 == 1 && k >= 1) rent(f, t, seed * 7 + j + 50, az1, el1, way + (rnd(seed + j, 129) < 0.5 ? -1 : 1) * (38 + 30 * rnd(seed + j, 130)), long_ * 0.75, thick * (1 - j / (double) links) * 0.7, much, flash, from + j + 1, deep + 1);
+            az = az1;
+            el = el1;
+        }
+    }
+
+    private static void band(TaleFx.Frame f, Vec3 a, Vec3 b, Vec3 side, double w0, double w1, float[] c, float alpha) {
+        TaleFx.quad(f, a.subtract(side.scale(w0)), a.add(side.scale(w0)), b.add(side.scale(w1)), b.subtract(side.scale(w1)), c, alpha, alpha);
     }
 
     private static void flat(TaleFx.Frame f, Vec3 a, Vec3 b, Vec3 side, double w, double y, float[] c, float alpha) {

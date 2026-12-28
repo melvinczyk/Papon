@@ -113,6 +113,62 @@ def lurch():
     return reverb(mix(soft(groan * curve(t, (0, 0), (.05, 1), (1.6, .7), (n, 0)), 1.6), 1.4 * drum(36, 1.6, 1, 121), at(crackle(int(2.2 * SR), 26, .5, 122, 500), .2), lp(noise(n, 123), 180) * curve(t, (0, 0), (.1, 2.2), (n, 0))), sec=3.0, wet=.34, pre=.03, dark=2400, seed=121)
 
 
+def tear():
+    """The sky, from one side of it to the other: a crack, the whole weight of it after, and everybody in the house at once (P5_LOOSE day, to dark)."""
+    n = 4.6
+    t = tt(n)
+    rip = sweep_bp(noise(n, 1211), curve(t, (0, 7200), (.5, 2600), (1.5, 700), (n, 300)), .7) * (.35 + .65 * (np.abs(lp(noise(n, 1212), 38)) * 9).clip(0, 1)) * curve(t, (0, 1), (.7, .8), (1.9, .25), (n, 0)) * 2.4
+    boom = mix(2.2 * drum(31, 2.8, 1.5, 1213), hit(1.0, 5, 1214, 90, 7000) * 1.8, at(braam([36.7, 55, 77.8, 110, 155.6], 3.2, (300, 5600, 260), 1215) * 1.5, .06))
+    return reverb(soft(mix(rip, boom, at(gasp(2.4), .22, .75), at(crackle(int(2.4 * SR), 34, .7, 1216, 500), .3), at(bp(noise(3, 1217), 110, 900) * np.exp(-tt(3) * 1.1) * 1.6, .02)), 2.8), sec=3.2, wet=.3, pre=.02, dark=4200, seed=1211)
+
+
+def gasp(n):
+    """The first of that scream ({@link panic}), and it catches."""
+    y = clip(os.path.join(ASSETS, 'sounds/end/panic.ogg'), .25, n)
+    return y * curve(tt(n)[:len(y)], (0, 0), (.12, 1), (.9, .8), (n, 0))
+
+
+def shut():
+    """And it goes out: lower, and the wind that comes in after it (P5_LOOSE dark)."""
+    n = 4.0
+    t = tt(n)
+    boom = mix(2.4 * drum(27, 2.8, 1.2, 1221), hit(.8, 6, 1222, 70, 3200) * 1.6, at(braam([32.7, 49, 69.3, 98], 2.8, (260, 3000, 180), 1223) * 1.4, .03))
+    gust = sweep_bp(noise(n, 1224), curve(t, (0, 260), (.8, 900), (2.0, 520), (n, 380)), .25) * curve(t, (0, 0), (.5, 1), (2.2, .5), (n, 0)) * 2.2
+    return reverb(soft(mix(boom, gust, at(bp(noise(3, 1225), 80, 600) * np.exp(-tt(3) * 1.2) * 1.5, .02)), 2.6), sec=3.2, wet=.3, pre=.02, dark=3000, seed=1221)
+
+
+def omen():
+    """Under what he says about it: it is on its way, and it does not get in front of his voice; then all of it is drawn in, and there is a hole where it was (P5_LOOSE dark + 16, to quake)."""
+    n = beat('quake') - beat('dark') - .8
+    t = tt(n)
+    low = lp(noise(n, 1231), 85) * 4.5 * curve(t, (0, 0), (1.2, .35), (n - 1.4, .75), (n, 1))
+    beatn = np.zeros(len(t))
+    q = 1.2
+    while q < n - 1.2:                                              # (sooner and sooner)
+        v = drum(41, .9, .5, int(q * 90)) * (.3 + .6 * q / n)
+        i = int(q * SR)
+        beatn[i:i + len(v)] += v[:max(0, len(t) - i)]
+        q += max(.22, .8 * (1 - q / n) + .16)
+    rise = sweep_bp(noise(n, 1232), curve(t, (0, 200), (n - 1.5, 260), (n, 4600)), .6) * curve(t, (0, 0), (n - 1.5, .02), (n - .12, 1), (n, 0)) ** 1.6 * 3.4
+    return fade(soft(low + beatn, 1.2) * .45 + rise, .3, .06)
+
+
+def breaks():
+    """All of it, at once (P5_LOOSE quake)."""
+    n = 5.4
+    boom = mix(2.6 * drum(29, 3.4, 1.7, 1241), hit(1.2, 4, 1242, 60, 7600) * 2.2, at(braam([36.7, 55, 73.4, 77.8, 110, 116.5], 4.2, (400, 6400, 240), 1243) * 1.7, .04), at(2.0 * drum(36, 2.4, 1.4, 1244), .55), at(rock(4.6, 1245, 110, 60, 4200), .1, 1.0))
+    return reverb(soft(mix(boom, at(gasp(3.6), .4, .7)), 1.9), sec=3.0, wet=.28, pre=.02, dark=4200, seed=1241)[:int(n * SR)]
+
+
+def bolt():
+    """Lightning, onto the top of the house."""
+    n = 3.0
+    t = tt(n)
+    snap = hit(.35, 16, 1251, 900, 11000) * 2.4
+    roll = lp(noise(n, 1252), 240) * (.4 + 4 * np.abs(lp(noise(n, 1253), 7)) * 6).clip(0, 2) * curve(t, (0, 0), (.06, 1), (.8, .5), (n, 0)) * 2.4
+    return reverb(soft(mix(snap, 1.4 * drum(46, 1.4, 1, 1254), roll, crackle(int(.5 * SR), 90, .7, 1255, 1400)), 1.6), sec=2.4, wet=.26, pre=.02, dark=4600, seed=1251)
+
+
 def wind():
     n = 6.0
     t = tt(n)
@@ -674,16 +730,16 @@ def impact():
     return reverb(mix(soft(boom, 1.5) * 1.1, sky * .75, wash * .9, chime), sec=3.4, wet=.4, pre=.04, dark=5200, seed=791)
 
 
-MADE = {'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch, 'wind': wind, 'cold': cold,
+MADE = {'tear': tear, 'shut': shut, 'omen': omen, 'breaks': breaks, 'bolt': bolt, 'blow': blow, 'ringing': ringing, 'land': land, 'breath': breath, 'drag': drag, 'fall': fall, 'drum': one_drum, 'warm': warm, 'key': key, 'give': give, 'lift': lift, 'lurch': lurch, 'wind': wind, 'cold': cold,
         'step': step, 'sit': sit, 'still': still, 'turn': turn, 'ring': ring, 'eclipse': eclipse, 'morning': morning, 'asleep': asleep, 'name': name, 'few': few, 'names': names, 'hats': hats, 'bloom': bloom, 'away': away,
         'paper': paper, 'horn': horn, 'wet': wet, 'sniff': sniff, 'under': under, 'storm': storm, 'weep': weep, 'laugh': laugh,
         'inside': inside, 'quake': quake, 'panic': panic, 'ascent': ascent, 'pulse': pulse, 'dive': dive, 'impact': impact,
         'smash': smash, 'burst': burst, 'rake': rake, 'crumble': crumble, 'glide': glide, 'coil': coil, 'murmur': murmur, 'sob': sob, 'sobs': sobs}
-FAR = {'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'few', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath', 'smash', 'burst', 'rake', 'glide', 'coil', 'murmur', 'sobs'}
+FAR = {'tear', 'shut', 'omen', 'breaks', 'bolt', 'blow', 'lurch', 'wind', 'ring', 'eclipse', 'turn', 'name', 'few', 'names', 'hats', 'morning', 'still', 'drum', 'away', 'horn', 'storm', 'weep', 'laugh', 'under', 'inside', 'quake', 'panic', 'ascent', 'pulse', 'dive', 'impact', 'cold', 'breath', 'smash', 'burst', 'rake', 'glide', 'coil', 'murmur', 'sobs'}
 
 
 # how loud the loudest 0.4 s of each is (dB; his song is at -9 in the clip): the end of the world is not a rumble in the next room
-LOUD = {'names': -6, 'name': -12, 'few': -9, 'drum': -6, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'crumble': -7, 'quake': -8, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
+LOUD = {'tear': -2, 'shut': -3, 'omen': -13, 'breaks': -2.5, 'bolt': -8, 'names': -6, 'name': -12, 'few': -9, 'drum': -6, 'ring': -6, 'impact': -5, 'pulse': -5, 'smash': -6, 'burst': -6, 'rake': -7, 'crumble': -7, 'quake': -6, 'dive': -7, 'panic': -8, 'sobs': -10, 'ascent': -8, 'glide': -10, 'coil': -11, 'sniff': -11, 'sob': -10}
 
 
 def loud(y, db):

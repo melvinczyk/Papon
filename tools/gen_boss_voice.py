@@ -2224,7 +2224,7 @@ def beats(lengths):
     # (2026-12-25, the user: "not intense enough and the serpents are just going random ... have them come down to the arena and start destroying it": boss/DeathScene.KEYS has each blow
     # of it on one of these) the first goes through the sand (strike1); the other along the top of the stands (rake); the first comes up out of the stage's side (burst); both of
     # them through everything (wild, ruin)
-    run(0, ('day', 28), ('dark', 18), ('begun', L('death_begun') + 10), ('quake', 34), ('strike1', 50), ('fear', 26), ('rake', 48), ('bandfear', 20), ('burst', 42), ('happening', BL('p5_happening') + 10), ('frost', 44), ('hurrying', 6), ('hurry', L('death_hurry') + 8),
+    run(0, ('day', 44), ('dark', 42), ('begun', L('death_begun') + 10), ('quake', 34), ('strike1', 50), ('fear', 26), ('rake', 48), ('bandfear', 20), ('burst', 42), ('happening', BL('p5_happening') + 10), ('frost', 44), ('hurrying', 6), ('hurry', L('death_hurry') + 8),
         ('wild', 26), ('strike2', 58), ('ruin', 84), ('point', 8), ('take', L('death_take') + 8), ('go', L('death_go') + 14), ('steps', 50), ('climb', 70), ('slow1', 50), ('climb2', 48), ('slow2', 60), ('turnhim', 14), ('heave1', 40), ('heave2', 40), ('heave3', 58),
         ('beside', 84), ('climb3', 60), ('slow3', 46), ('climb4', 58), ('loose_end', 0))
     # you sit; the whole of it shakes, and stops; one of them moves; up, round each other; down on you; and it goes out from there over everybody

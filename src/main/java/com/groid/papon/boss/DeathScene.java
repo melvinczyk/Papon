@@ -324,7 +324,7 @@ public final class DeathScene {
      */
     private static int[] turns() {
         if (turns != null) return turns;
-        List<Integer> l = new ArrayList<>(List.of(0, at("dark")));
+        List<Integer> l = new ArrayList<>(List.of(0, at("dark"), at("begun") + 36, at("begun") + 80));       // (and over his face, as he says it)
         float still = loose(BossState.P5_THRONE, at("still")), stop = loose(BossState.P5_THRONE, at("stop"));
         double t = at("quake") + 4, step = 52;
         for (; t < still - 7; t += step, step = Math.max(11, step * 0.84)) l.add((int) t);
@@ -363,7 +363,7 @@ public final class DeathScene {
 
     /** How hard all of it is shaking (0..1). */
     public static float quake(BossState s, float t) {
-        if (s == BossState.P5_LOOSE) return t < at("climb") ? ramp(t, at("quake"), at("quake") + 26) * (0.7F + 0.5F * ramp(t, at("hurrying"), at("wild"))) + jolt(t) : 0.12F;
+        if (s == BossState.P5_LOOSE) return t < at("climb") ? Math.max(0.3F * ramp(t, at("dark"), at("quake")), ramp(t, at("quake"), at("quake") + 8) * (0.7F + 0.5F * ramp(t, at("hurrying"), at("wild")))) + Math.max(jolt(t), lurch(t)) : 0.12F;
         if (s == BossState.P5_THRONE && t >= at("rise") && t < at("back")) return t < at("dawn") ? 0.15F + 0.85F * ramp(t, at("rise"), at("stop")) : 1.6F * (1 - ramp(t, at("dawn"), at("back") - 10));
         return s != BossState.P5_THRONE || t >= at("still") ? 0 : t < at("pulse") ? 0.10F : 1;
     }
@@ -415,8 +415,44 @@ public final class DeathScene {
         return new Vec3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     }
 
-    /** Each time it comes round it is somewhere else. */
+    /** What the sky does to all of it as it goes (2026-12-27, the user: "make it even more intense when it starts because it's quiet and bland"): the beat, ticks after, how hard. */
+    public record Lurch(String beat, int after, float hard) {
+        public int when() { return at(beat) + after; }
+    }
+
+    public static final List<Lurch> LURCHES = List.of(new Lurch("day", 0, 2.4F), new Lurch("dark", 0, 1.9F), new Lurch("quake", 0, 3.0F));
+
+    /** Lightning out of the crack in it, onto the top of the house: {beat, ticks after, x, z}. */
+    public record Bolt(String beat, int after, double x, double z) {
+        public int when() { return at(beat) + after; }
+    }
+
+    public static final List<Bolt> BOLTS = List.of(new Bolt("dark", 4, -26, -50), new Bolt("dark", 19, 30, -48), new Bolt("begun", 58, 14, -58), new Bolt("quake", 3, -14, -57), new Bolt("quake", 22, 46, -34),
+            new Bolt("fear", 9, 34, 50), new Bolt("bandfear", 8, 44, -38), new Bolt("wild", 14, -48, 26));
+
+    /** How far the sky is torn (0..1): a rent, then more of it with everything that goes; and it shuts as you set foot on the steps, and all of that goes out from under it. */
+    public static float torn(BossState s, float t) {
+        return s != BossState.P5_LOOSE ? 0 : (0.36F * ramp(t, 0, 9) + 0.20F * ramp(t, at("dark"), at("dark") + 7) + 0.44F * ramp(t, at("quake"), at("quake") + 16)) * (1 - ramp(t, at("steps"), at("climb") - 4));
+    }
+
+    private static float lurch(float t) {
+        float n = 0;
+        for (Lurch l : LURCHES) if (t >= l.when() && t < l.when() + 24) n = Math.max(n, l.hard * (1 - (t - l.when()) / 24) * (1 - (t - l.when()) / 24));
+        return n;
+    }
+
+    /** Each time it comes round it is somewhere else; and till you are on the steps it does not stand there either: up over the wall and across, as if it was thrown. */
     private static Vec3 round(float loose, boolean day) {
+        int[] all = turns();
+        int last = -1;
+        for (int i = day ? 0 : 1; i < all.length && all[i] <= loose; i += 2) last = i;
+        Vec3 there = stands(loose, day);
+        if (last < 0 || all[last] >= at("steps")) return there;
+        double q = loose - all[last], u = Math.min(1.3, q / Math.max(16, (last + 1 < all.length ? all[last + 1] : all[last] + 16) - all[last])), up = Math.toDegrees(Math.asin(there.y)), az = Math.toDegrees(Math.atan2(there.x, -there.z));
+        return way(az + (last % 4 < 2 ? 1 : -1) * (-34 + 60 * u), -8 + (up + 12) * (1 - Math.pow(1 - Math.min(1, u * 1.5), 3)));
+    }
+
+    private static Vec3 stands(float loose, boolean day) {
         int[] l = turns();
         int n = 0;
         while (n < l.length && l[n] <= loose) n++;
