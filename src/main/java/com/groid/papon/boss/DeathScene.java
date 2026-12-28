@@ -324,7 +324,7 @@ public final class DeathScene {
      */
     private static int[] turns() {
         if (turns != null) return turns;
-        List<Integer> l = new ArrayList<>(List.of(0, at("dark"), at("begun") + 36, at("begun") + 80));       // (and over his face, as he says it)
+        List<Integer> l = new ArrayList<>(List.of(0, at("dark"), at("begun") + (at("quake") - at("begun")) * 2 / 5, at("begun") + (at("quake") - at("begun")) * 7 / 10));       // (and over his face, as he says it)
         float still = loose(BossState.P5_THRONE, at("still")), stop = loose(BossState.P5_THRONE, at("stop"));
         double t = at("quake") + 4, step = 52;
         for (; t < still - 7; t += step, step = Math.max(11, step * 0.84)) l.add((int) t);
