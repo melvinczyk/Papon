@@ -920,5 +920,10 @@
   "boss.sol_comet_fall": {"sounds": [{"name": "papon:boss/sol_comet_fall", "attenuation_distance": 128}]},
   "boss.sol_sombrero_spin": {"sounds": [{"name": "papon:boss/sol_sombrero_spin", "attenuation_distance": 48}]},
   "boss.impact": {"sounds": [{"name": "papon:boss/impact_0", "attenuation_distance": 96}, {"name": "papon:boss/impact_1", "attenuation_distance": 96}, {"name": "papon:boss/impact_2", "attenuation_distance": 96}]},
-  "boss.impact_great": {"sounds": [{"name": "papon:boss/impact_great_0", "attenuation_distance": 160}, {"name": "papon:boss/impact_great_1", "attenuation_distance": 160}]}
+  "boss.impact_great": {"sounds": [{"name": "papon:boss/impact_great_0", "attenuation_distance": 160}, {"name": "papon:boss/impact_great_1", "attenuation_distance": 160}]},
+  "end.tear": {"category": "neutral", "sounds": [{"name": "papon:end/tear", "attenuation_distance": 128}]},
+  "end.shut": {"category": "neutral", "sounds": [{"name": "papon:end/shut", "attenuation_distance": 128}]},
+  "end.omen": {"category": "neutral", "sounds": [{"name": "papon:end/omen", "attenuation_distance": 128}]},
+  "end.breaks": {"category": "neutral", "sounds": [{"name": "papon:end/breaks", "attenuation_distance": 128}]},
+  "end.bolt": {"category": "neutral", "sounds": [{"name": "papon:end/bolt", "attenuation_distance": 128}]}
 }

@@ -30,7 +30,7 @@ public final class DeathCues {
 
     public record Shake(BossState in, String beat, int after, float much, int ticks) {}
 
-    public static final List<Shake> SHAKES = List.of(new Shake(BossState.P5_FALL, "land", 0, 0.6F, 12), new Shake(BossState.P5_THRONE, "pulse", 0, 1.1F, 22), new Shake(BossState.P5_THRONE, "dawn", 0, 0.9F, 20));
+    public static final List<Shake> SHAKES = List.of(new Shake(BossState.P5_FALL, "land", 0, 0.6F, 12), new Shake(BossState.P5_LOOSE, "day", 0, 1.0F, 22), new Shake(BossState.P5_LOOSE, "dark", 0, 0.8F, 18), new Shake(BossState.P5_LOOSE, "quake", 0, 1.2F, 26), new Shake(BossState.P5_THRONE, "pulse", 0, 1.1F, 22), new Shake(BossState.P5_THRONE, "dawn", 0, 0.9F, 20));
 
     // ------------------------------------------------------------------ who does what
 
@@ -124,8 +124,13 @@ public final class DeathCues {
         far(l, "nods", -4, "papon:end.weep", 0.9F, 1.0F);
         l = of(m, BossState.P5_LOOSE);
         // something the sky hangs on; and it holds; and it does not
-        far(l, "day", 0, "papon:end.lurch", 1.0F, 1.0F);
-        far(l, "quake", -4, "papon:end.quake", 1.0F, 1.0F);
+        // (by the camera of each: at the middle of the bowl the end of the world was a third as loud as his voice)
+        add(l, "day", 0, "papon:end.tear", new Vec3(5, 3, 0), 1.0F, 1.0F);
+        add(l, "dark", 0, "papon:end.shut", new Vec3(20, 15, 38), 1.0F, 1.0F);
+        him(l, "dark", 16, "papon:end.omen", here, 1.0F, 1.0F);
+        add(l, "quake", 0, "papon:end.breaks", new Vec3(-6, 3, 10), 1.0F, 1.0F);
+        add(l, "quake", -4, "papon:end.quake", new Vec3(0, 5, 0), 1.0F, 1.0F);
+        for (DeathScene.Bolt b : DeathScene.BOLTS) if (!b.beat().equals("begun")) add(l, b.beat(), b.after(), "papon:end.bolt", new Vec3(b.x() * 0.5, 16, b.z() * 0.5), 0.9F, 0.92F + 0.02F * (b.after() % 9));
         far(l, "quake", 8, "papon:guardian.roar1", 1.0F, 1.0F);
         far(l, "fear", 0, "papon:end.panic", 1.0F, 1.0F);
         far(l, "rake", -20, "papon:guardian.roar2", 0.9F, 1.0F);

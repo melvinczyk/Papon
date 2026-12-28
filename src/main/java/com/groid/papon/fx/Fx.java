@@ -23,6 +23,9 @@ public final class Fx {
 
     private Fx() {}
 
+    /** How much quicker than written the move is that is being stepped right now (server thread; PaponBossEntity): its marks run out with it. */
+    public static float hurry = 1;
+
     private static void send(ServerLevel level, ParticleType<FxOptions> type, int sprite, double x, double y, double z, float size,
                              float grow, int color, float alpha, int life, float yaw, int count, double spread, double vx,
                              double vy, double vz) {
@@ -59,12 +62,14 @@ public final class Fx {
 
     /** A ground warning of radius r that lasts {@code life} ticks: the hit comes when it goes. */
     public static void warn(ServerLevel level, Vec3 at, float r, int color, int life) {
+        life = Math.max(1, Math.round(life / hurry));
         send(level, ModParticles.DECAL.get(), DECAL_RING, at.x, at.y + 0.03, at.z, r, 1F, color, 0.95F, life, 0, 0, 0, 0, 0, 0);
         send(level, ModParticles.DECAL.get(), DECAL_GLOW, at.x, at.y + 0.02, at.z, r * 0.95F, 1F, color, 0.35F, life, 0, 0, 0, 0, 0, 0);
     }
 
     /** A warning that closes in: a ring shrinking onto the spot as the moment comes. */
     public static void warnClosing(ServerLevel level, Vec3 at, float r, int color, int life) {
+        life = Math.max(1, Math.round(life / hurry));
         send(level, ModParticles.DECAL.get(), DECAL_RING, at.x, at.y + 0.04, at.z, r * 1.8F, 1F / 1.8F, color, 0.9F, life, 0, 0, 0, 0, 0, 0);
         send(level, ModParticles.DECAL.get(), DECAL_GLOW, at.x, at.y + 0.02, at.z, r, 1F, color, 0.3F, life, 0, 0, 0, 0, 0, 0);
     }
@@ -82,6 +87,7 @@ public final class Fx {
 
     /** A line warning from a to b (the charge's path, a fry's flight): marks along it. */
     public static void warnLine(ServerLevel level, Vec3 a, Vec3 b, float width, int color, int life) {
+        life = Math.max(1, Math.round(life / hurry));
         Vec3 d = b.subtract(a);
         int n = Math.max(2, (int) (d.length() / (width * 1.6)));
         for (int i = 0; i <= n; i++) {

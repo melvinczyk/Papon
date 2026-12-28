@@ -999,7 +999,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (DATA_TICKS.equals(key)) {
                 // the server's clock: follow it when ours has drifted (a lagging server runs the beats slower)
                 int server = entityData.get(DATA_TICKS);
-                if (Math.abs(server - clientStateTicks) > 2) clientStateTicks = server;
+                if (Math.abs(server - clientStateTicks) > (QUICKER.contains(getBossState()) ? 0 : 2)) clientStateTicks = server;
             }
             if (DATA_SPEECH.equals(key)) {
                 String sp = getSpeech();
@@ -1364,6 +1364,39 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             return;
         }
         if (muertosFight() && !getBossState().phaseFour() && !getBossState().theEnd() && tickCount % 40 == 0) keepGuardian(level);
+        BossState on = getBossState();
+        boolean quick = QUICKER.contains(on);
+        double pace = quick ? Mth.clamp(FightRules.get().attackSpeed, 1, 1.5) : 1;
+        Fx.hurry = (float) pace;
+        try {
+            step(level, target);
+            // now and then two ticks of it in one: every blow, its mark and his clip with it (the clip runs on the state's clock)
+            ahead = quick ? ahead + pace - 1 : 0;
+            if (ahead >= 1 && getBossState() == on && isAlive()) {
+                ahead--;
+                stateTicks++;
+                entityData.set(DATA_TICKS, stateTicks);
+                if (!cocina.tickState(level, target) && !ruedo.tickState(level, target) && !bronca.tickState(level, target) && !mictlan.tickState(level, target) && !sol.tickState(level, target)) perform(level, target);
+            }
+        } finally { Fx.hurry = 1; }
+    }
+
+    /**
+     * (2026-12-27, the user: "make the attacks slightly faster to make them harder") The moves that run at FightRules.attackSpeed. Not his sword (its cuts are as the user approved them), nor what keeps time with
+     * something else: the music, a dance, the giant, the van, props that fly by their own clock.
+     */
+    private static final java.util.Set<BossState> QUICKER = java.util.EnumSet.of(BossState.SWIPE, BossState.SWIPE_OVERHEAD, BossState.SLAM, BossState.BREATH, BossState.THROW, BossState.LEAP, BossState.LEAP_LAND,
+            BossState.CHARGE_WINDUP, BossState.UPPERCUT, BossState.BLINK, BossState.GATLING, BossState.DASH_COMBO, BossState.GRAB, BossState.HAYMAKER, BossState.COMAL_SLAM, BossState.DRUNK_FLURRY,
+            BossState.CLEAVER_TOSS, BossState.BURRITO_TOSS, BossState.RIPOSTE_WIND, BossState.RIPOSTE,
+            BossState.P2_BARRAGE, BossState.P2_METEOR, BossState.P2_DIVE, BossState.P2_FRY_VOLLEY, BossState.P2_MASH, BossState.P2_TOT, BossState.P2_SNARE, BossState.BANDERILLAS, BossState.REMOLINO,
+            BossState.RALLADOR, BossState.ALETAZO, BossState.RODILLAZO, BossState.PUNO_PURE, BossState.VANAZO,
+            BossState.P3_COMBO, BossState.P3_COMET, BossState.P3_LASER, BossState.P3_ZAPATEADO, BossState.P3_LUCHA, BossState.P3_LATIGO, BossState.P3_PIEDRA, BossState.P3_SOLES, BossState.P3_NOPAL,
+            BossState.P3_MARTILLAZO, BossState.P3_VOLCAN, BossState.P3_CALAVERAS, BossState.P3_NOVA, BossState.P3_SOLAR,
+            BossState.P4_SOLES, BossState.P4_PELOTA, BossState.P4_ULTIMA, BossState.P4_BESO);
+    private double ahead;
+
+    /** A tick of whatever he is doing. */
+    private void step(ServerLevel level, @Nullable LivingEntity target) {
         cocina.tick(level);
         if (cocina.tickState(level, target)) return;
         ruedo.tick(level);
@@ -1376,6 +1409,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (goldFight()) sol.tickBlooms(level);
         if (goldFight() && solo == null && attack(getBossState())) sol.gaze(level);
         if (sol.tickState(level, target)) return;
+        perform(level, target);
+    }
+
+    private void perform(ServerLevel level, @Nullable LivingEntity target) {
         switch (getBossState()) {
             case TRUCK -> tickTruck(level);
             case P6_OPEN -> shopScene(level);
@@ -8579,12 +8616,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     private void tickHaymaker(ServerLevel level, @Nullable LivingEntity target) {
         int t = stateTicks;
-        if (target != null && t < 30) turnToward(target.position(), 6F);
-        if (t < 28 && t % 7 == 0) {
+        if (target != null && t < 27) turnToward(target.position(), 6F);
+        if (t < 26 && t % 7 == 0) {
             Vec3 wob = Vec3.directionFromRotation(0, getYRot() + (random.nextFloat() - 0.5F) * 160F).scale(0.12);
             setDeltaMovement(wob.x, getDeltaMovement().y, wob.z);
         }
-        if (t == 30) {
+        if (t == 27) {
             com.groid.papon.fx.Fx.glint(level, position().add(Vec3.directionFromRotation(0, getYRot()).scale(0.9)).add(0, 2.4, 0), 1.0F, 0xFFFFFF);
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 2.0F, 1.6F);
             // (settled as his eye catches the light: at that moment be on your way across him. It was settled two ticks before it landed, and there was no being anywhere else)
