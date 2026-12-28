@@ -929,6 +929,15 @@ final class FightBot {
         if (!(TWO && arena(mc, me)) && !knows(mc, me, b, s, d)) keys(mc, 0, 0, false, false);
     }
 
+    /** A ring on its way over the floor, about to be at {@code d} from him: jump. */
+    private static boolean ringNear(Minecraft mc, PaponBossEntity b, double d) {
+        var srv = mc.getSingleplayerServer();
+        var him = srv == null || srv.getLevel(b.level().dimension()) == null ? null : srv.getLevel(b.level().dimension()).getEntity(b.getId());
+        if (!(him instanceof PaponBossEntity h)) return false;
+        for (double[] r : h.devRings()) if (d - r[2] > -0.5 && d - r[2] < 3 * r[3] + 0.8) return true;
+        return false;
+    }
+
     private static double floorY(PaponBossEntity b) { return b.fieldFloor(); }
 
     private static final java.util.List<net.minecraft.world.entity.Entity> LEFT = new java.util.ArrayList<>();
@@ -1315,7 +1324,7 @@ final class FightBot {
                     return true;
                 }
                 case LEAP_LAND -> {
-                    go(mc, me, off, k >= 2 && k < 14);
+                    go(mc, me, off, ringNear(mc, b, d));
                     return true;
                 }
                 case TROMPO -> {

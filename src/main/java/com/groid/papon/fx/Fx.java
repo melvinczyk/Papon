@@ -139,6 +139,17 @@ public final class Fx {
         send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 5, 0, 0, 0, 0, 0, 0);
     }
 
+    /** Where a ring rolling out over the floor is in this very tick: earth thrown up all round it (or fire), and gone behind it. Send it every tick; it hurts where it is. */
+    public static void roll(ServerLevel level, Vec3 at, double r, boolean fire) {
+        int n = Math.min(72, 8 + (int) (r * (fire ? 3 : 7)));
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * i / n + r * 0.21;
+            Vec3 p = at.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            if (fire) runFlame(level, p, 1.1F);
+            else send(level, ModParticles.DUST.get(), 0, p.x, p.y + 0.25, p.z, 0.4F, 1F, WHITE, 1F, 3, 0, 0, 0, 0, 0, 0);
+        }
+    }
+
     /** Flames standing on the ground for a while (a burning puddle). */
     public static void groundFlame(ServerLevel level, Vec3 at, float size) {
         send(level, ModParticles.FLAME.get(), -1, at.x, at.y + size * 0.9, at.z, size, 1F, WHITE, 1F, 22, 0, 0, 0, 0, 0, 0);

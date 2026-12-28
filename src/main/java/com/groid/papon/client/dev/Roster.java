@@ -78,6 +78,125 @@ final class Roster {
         return s.hasAttribute(a) ? s.getBaseValue(a) : a.getDefaultValue();
     }
 
+    /** Every attribute that is not on its number. */
+    private static List<String> off(ServerPlayer p, FightRules r) {
+        List<String> off = new ArrayList<>();
+        double speed = p.getAttributeValue(Attributes.ATTACK_SPEED);
+        for (Attribute a : ForgeRegistries.ATTRIBUTES) {
+            ResourceLocation id = ForgeRegistries.ATTRIBUTES.getKey(a);
+            if (r.leave.contains(id) || !p.getAttributes().hasAttribute(a) || a == Attributes.ATTACK_SPEED) continue;
+            if (a == Attributes.MOVEMENT_SPEED && p.isSprinting()) continue;
+            double want = a == Attributes.ATTACK_DAMAGE ? r.damagePerSecond / speed : r.stats.getOrDefault(id, bare(a)), v = p.getAttributeValue(a);
+            if (Math.abs(v - want) > 0.01 * Math.max(1, Math.abs(want))) off.add(id + "=" + v + " not " + want + p.getAttribute(a).getModifiers());
+        }
+        return off;
+    }
+
+    /** Simply Swords' Tempest (their own if they carry one), and every potion there is on top. */
+    private static final int LONG = 330;
+    private static int u;
+    private static boolean mine;
+
+    private static net.minecraft.world.effect.MobEffect effect(String id) { return ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(id)); }
+
+    private static double lost(ServerPlayer p, double secs) { return (before - him(p).getHealth()) * FightRules.get().bossHealth / him(p).getMaxHealth() / secs; }
+
+    private static void tempest(Minecraft mc, LocalPlayer me) {
+        FightRules r = FightRules.get();
+        there(mc, p -> { for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(48), m -> !(m instanceof PaponBossEntity) && !m.getTags().contains("fodder"))) e.discard(); });
+        if (u == 0) there(mc, p -> {
+            var inv = p.getInventory();
+            int at = -1;
+            for (int i = 0; i < 9; i++) if (String.valueOf(ForgeRegistries.ITEMS.getKey(inv.getItem(i).getItem())).equals("simplyswords:tempest")) at = i;
+            mine = at >= 0;
+            if (at < 0) inv.setItem(at = 0, new net.minecraft.world.item.ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("simplyswords:tempest"))));
+            inv.selected = at;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(at));
+            p.inventoryMenu.sendAllDataToRemote();
+            PaponBossEntity b = him(p);
+            b.drop(b.getMaxHealth());
+            b.setBossState(BossState.IDLE);
+            b.moveTo(X, Y + 1, 7003.5, 180, 0);
+            put(p, 7001.5);
+        });
+        if (u > 0 && u < 130) there(mc, p -> {
+            PaponBossEntity b = him(p);
+            if (b.getBossState() != BossState.IDLE) b.setBossState(BossState.IDLE);
+            b.moveTo(X, Y + 1, 7003.5, 180, 0);
+        });
+        // swinging it, and its ability whenever it will go
+        if (u == 24) there(mc, p -> before = him(p).getHealth());
+        if (u > 24 && u <= 124) {
+            if (me.getAttackStrengthScale(0) >= 1) mc.level.getEntitiesOfClass(PaponBossEntity.class, me.getBoundingBox().inflate(8)).stream().findFirst().ifPresent(b -> {
+                mc.gameMode.attack(me, b);
+                me.swing(InteractionHand.MAIN_HAND);
+            });
+            if (u % 20 == 10) mc.gameMode.useItem(me, InteractionHand.MAIN_HAND);
+        }
+        if (u == 125) there(mc, p -> {
+            double did = lost(p, 5);
+            check("a second of " + (mine ? "their own " : "a new ") + p.getMainHandItem().getHoverName().getString() + " and its ability", did > r.damagePerSecond * 0.5 && did < r.damagePerSecond * r.crit * 1.1, did);
+            check("none of its marks on him", him(p).getActiveEffects().isEmpty(), him(p).getActiveEffects());
+            put(p, 7020.5);
+        });
+        if (u == 130) there(mc, p -> before = him(p).getHealth());
+        if (u == 190) there(mc, p -> check("nothing goes on hurting him by itself", lost(p, 3) < 0.1, lost(p, 3)));
+        // its whirlwind, charged on somebody else: at his back, his guard up
+        if (u == 192) there(mc, p -> {
+            p.getCooldowns().removeCooldown(p.getMainHandItem().getItem());
+            var z = EntityType.HUSK.create(p.serverLevel());
+            z.setNoAi(true);
+            z.addTag("fodder");
+            z.moveTo(X, Y + 1, 7022.5, 0, 0);
+            p.serverLevel().addFreshEntity(z);
+            for (String e : new String[]{"simplyswords:fire_vortex", "simplyswords:frost_vortex"}) z.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect(e), 200, 10));
+        });
+        if (u == 196) there(mc, p -> {
+            var item = p.getMainHandItem().getItem();
+            try {
+                var m = item.getClass().getDeclaredMethod("consumeTempestMarks", net.minecraft.server.level.ServerLevel.class, net.minecraft.world.entity.LivingEntity.class);
+                m.setAccessible(true);
+                m.invoke(item, p.serverLevel(), p);
+            } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            PaponMod.LOG.info("[roster] {} in a whirlwind: {}", name, p.getActiveEffects().stream().filter(e -> e.getDescriptionId().contains("vortex")).toList());
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(20)).forEach(net.minecraft.world.entity.Entity::discard);
+            PaponBossEntity b = him(p);
+            b.moveTo(X, Y + 1, 7003.5, 0, 0);
+            b.yBodyRot = 0;
+            b.setBossState(BossState.GUARD);
+            put(p, 7002.3);
+        });
+        if (u > 196 && u < 226) there(mc, p -> { him(p).setYRot(0); him(p).yBodyRot = 0; });
+        if (u == 226) there(mc, p -> {
+            check("its whirlwind does not break his guard", p.getActiveEffects().stream().anyMatch(e -> e.getDescriptionId().contains("vortex")) && him(p).getBossState() == BossState.GUARD, him(p).getBossState());
+            him(p).setBossState(BossState.IDLE);
+            before = him(p).getHealth();
+        });
+        if (u == 266) there(mc, p -> check("a second of the whirlwind alone", lost(p, 2) <= r.damagePerSecond * r.other * 1.55 && him(p).getBossState() == BossState.IDLE, lost(p, 2), him(p).getBossState()));
+        // every potion, as strong as they come
+        if (u == 270) there(mc, p -> {
+            put(p, 7020.5);
+            for (var e : ForgeRegistries.MOB_EFFECTS) {
+                var id = ForgeRegistries.MOB_EFFECTS.getKey(e);
+                if (e.isBeneficial() && !e.isInstantenous() && (id.getNamespace().equals("minecraft") || id.getNamespace().equals("attributeslib") || id.getNamespace().equals("simplyswords"))) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(e, 60, 4));
+            }
+        });
+        if (u == 273) there(mc, p -> check("two ticks after the potions", off(p, r).isEmpty() && p.getMaxHealth() <= r.health() + 0.01, off(p, r), p.getMaxHealth()));
+        if (u == 300) there(mc, p -> {
+            List<String> off = off(p, r);
+            check("every potion at once, and still on their numbers", off.isEmpty() && p.getMaxHealth() <= r.health() + 0.01 && p.getAbsorptionAmount() <= r.absorption + 0.01, off, p.getMaxHealth(), p.getAbsorptionAmount(), p.getActiveEffects().size());
+        });
+        if (u >= 268) there(mc, p -> PaponMod.LOG.info("[roster-at] {} {}: {} going {} health {}/{} in it {} mode {} ground {}", name, u, p.position(), p.getDeltaMovement(), p.getHealth(), p.getMaxHealth(),
+                com.groid.papon.fight.Fight.of(p) != null, p.gameMode.getGameModeForPlayer(), p.onGround()));
+        if (u == 303) there(mc, p -> check("nothing carries them along", Math.abs(p.getZ() - 7020.5) < 1, p.getZ()));
+        if (u == 304) there(mc, p -> {
+            put(p, 7020.5);
+            p.removeAllEffects();
+            p.setHealth(p.getMaxHealth());
+            him(p).setBossState(BossState.IDLE);
+        });
+    }
+
     static void tick(Minecraft mc, int t) {
         if (files == null) {
             files = new File(System.getProperty("papon.roster", ".")).listFiles((d, n) -> n.endsWith(".dat"));
@@ -97,6 +216,11 @@ final class Roster {
             bus.addListener(last, true, net.minecraftforge.event.entity.living.LivingDamageEvent.class, e -> { if (watch && e.getEntity() instanceof ServerPlayer) TRAIL.append(" d").append(e.isCanceled() ? "x" : e.getAmount()); });
         }
         if (t < 110) return;
+        if (k == 516 && u < LONG) {
+            tempest(mc, mc.player);
+            u++;
+            return;
+        }
         k++;
         one(mc, mc.player);
     }
@@ -164,15 +288,7 @@ final class Roster {
         });
         if (k == 75) there(mc, p -> {
             put(p, 7001.5);
-            List<String> off = new ArrayList<>();
-            double speed = p.getAttributeValue(Attributes.ATTACK_SPEED);
-            for (Attribute a : ForgeRegistries.ATTRIBUTES) {
-                ResourceLocation id = ForgeRegistries.ATTRIBUTES.getKey(a);
-                if (r.leave.contains(id) || !p.getAttributes().hasAttribute(a) || a == Attributes.ATTACK_SPEED) continue;
-                if (a == Attributes.MOVEMENT_SPEED && p.isSprinting()) continue;
-                double want = a == Attributes.ATTACK_DAMAGE ? r.damagePerSecond / speed : r.stats.getOrDefault(id, bare(a)), v = p.getAttributeValue(a);
-                if (Math.abs(v - want) > 0.01 * Math.max(1, Math.abs(want))) off.add(id + "=" + v + " not " + want + p.getAttribute(a).getModifiers());
-            }
+            List<String> off = off(p, r);
             check("every attribute on its number", off.isEmpty(), off);
             check("health", Math.abs(p.getMaxHealth() - r.health()) < 0.01 && p.getHealth() <= r.health(), p.getHealth(), p.getMaxHealth(), p.getAbsorptionAmount());
         });
@@ -295,6 +411,7 @@ final class Roster {
         }
         if (k == 970) {
             k = -1;
+            u = 0;
             if (++who >= files.length) {
                 PaponMod.LOG.info("[roster] {}", bad == 0 ? "ALL PASS" : bad + " FAILED");
                 PaponBossEntity.devFrozen = false;
