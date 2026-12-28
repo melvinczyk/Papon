@@ -39,7 +39,7 @@ public final class FightRules {
     /** Everything that is neither a swing nor a shot (spells, auras, thorns), against a second of swings; nothing at all beside a sword that is being swung: it is in the swing already. */
     public double other = 0.6;
     /** Each player on their feet after the first makes him this much tougher. */
-    public double extraPlayer = 1;
+    public double extraPlayer = 0.5;
     /** All healing together (food, potions, regeneration): so much a second, and so much at once after a while without. No lifesteal at all. */
     public double healPerSecond = 0.75, healAtOnce = 8;
     /** Absorption hearts, at most. */
