@@ -234,7 +234,7 @@ public final class MuertosSky {
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(mc.renderBuffers().bufferSource());
         VertexConsumer vc = buffers.getBuffer(PaponRenderTypes.glow());
         Matrix4f m = pose.last().pose();
         float t = b.ticksInState() + partial;

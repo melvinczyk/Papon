@@ -21,18 +21,18 @@ import java.util.Map;
  * A corner written straight to memory (2026-12-23): the game's builder puts down a corner byte by byte and asks after its size and its format at each, which was a third of the finale's
  * frame. Here a few hundred are kept and handed over at once. Only for what the scene draws most of: bodies, and what shines.
  */
-final class Quick implements VertexConsumer {
+public final class Quick implements VertexConsumer {
     private static final int KEPT = 256;
     private static boolean on;
 
     /** Once a picture. Not under a shader pack: its corners have more to them than the game's. */
-    static void picture() { on = !SkylineMirrors.packed(); }
+    public static void picture() { on = !SkylineMirrors.packed(); }
 
     /** Whether corners of this kind can be written here. */
     static boolean writes(RenderType t) { return on && (t.format() == DefaultVertexFormat.NEW_ENTITY || t.format() == DefaultVertexFormat.POSITION_COLOR) && t.mode() == VertexFormat.Mode.QUADS; }
 
     private final ByteBuffer kept;
-    private final BufferBuilder to;
+    private BufferBuilder to;
     private final boolean body;
     private final int size;
     private final long start, end;
@@ -40,19 +40,48 @@ final class Quick implements VertexConsumer {
     private boolean one;
     private int fixed;
 
-    Quick(BufferBuilder to, RenderType t) {
+    Quick(BufferBuilder to, RenderType t) { this(to, t.format() == DefaultVertexFormat.NEW_ENTITY); }
+
+    Quick(BufferBuilder to, boolean body) {
         this.to = to;
-        body = t.format() == DefaultVertexFormat.NEW_ENTITY;
-        size = t.format().getVertexSize();
+        this.body = body;
+        size = (body ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_COLOR).getVertexSize();
         kept = MemoryTracker.create(size * KEPT);
         start = at = MemoryUtil.memAddress(kept);
         end = start + (long) size * KEPT;
     }
 
+    private static final java.lang.reflect.Field FORMAT = format();
+    @org.jetbrains.annotations.Nullable private static Quick bones;
+
+    private static java.lang.reflect.Field format() {
+        try {
+            return net.minecraftforge.fml.util.ObfuscationReflectionHelper.findField(BufferBuilder.class, "f_85658_");
+        } catch (RuntimeException x) {
+            com.groid.papon.PaponMod.LOG.warn("[papon] bodies drawn the slow way: {}", x.toString());
+            return null;
+        }
+    }
+
+    /** What writes bodies into {@code c}, for one bone at a time ({@link #send} after it, before anybody else writes there); null: it takes them only the game's way. */
+    @org.jetbrains.annotations.Nullable
+    public static Quick on(VertexConsumer c) {
+        if (c instanceof Quick q) return q.body ? q : null;
+        if (!on || FORMAT == null || !(c instanceof BufferBuilder b)) return null;
+        try {
+            if (FORMAT.get(b) != DefaultVertexFormat.NEW_ENTITY) return null;
+        } catch (IllegalAccessException x) {
+            return null;
+        }
+        if (bones == null) bones = new Quick(b, true);
+        bones.to = b;
+        return bones;
+    }
+
     boolean fits(RenderType t) { return body == (t.format() == DefaultVertexFormat.NEW_ENTITY); }
 
     /** What is kept, to the builder. Before anything else is done with it. */
-    void send() {
+    public void send() {
         if (at == start) return;
         kept.position(0).limit((int) (at - start));
         if (to.building()) to.putBulkData(kept);
@@ -108,8 +137,9 @@ final class Quick implements VertexConsumer {
     // ------------------------------------------------------------------ the game's own buffers, written this way
 
     /** The game's buffers as they are, in the same order, only quicker to fill. */
-    static final class Source extends MultiBufferSource.BufferSource {
+    public static final class Source extends MultiBufferSource.BufferSource {
         static final Source ALL = new Source();
+        private static final Source FIGHT = new Source();
         private static final BufferBuilder NONE = new BufferBuilder(256);
         private final Map<BufferBuilder, Quick[]> quick = new IdentityHashMap<>();
         private MultiBufferSource.BufferSource to;
@@ -117,6 +147,15 @@ final class Quick implements VertexConsumer {
         private Source() { super(NONE, Map.of()); }
 
         Source of(MultiBufferSource.BufferSource to) { this.to = to; return this; }
+
+        /** {@code to} written this way, for one thing drawn from start to end: {@link #finish} when it is (ending a batch does it too). */
+        public static MultiBufferSource.BufferSource fight(MultiBufferSource.BufferSource to) { return to instanceof Source ? to : FIGHT.of(to); }
+
+        /** The same for whoever is handed the game's buffers; anything else (an outline's) is left as it is. */
+        public static MultiBufferSource fight(MultiBufferSource to) { return to instanceof MultiBufferSource.BufferSource b ? fight(b) : to; }
+
+        /** All of it with the game's own again. */
+        public static void finish(MultiBufferSource s) { if (s instanceof Source q) q.sendAll(); }
 
         private void sendAll() { for (Quick[] q : quick.values()) for (Quick k : q) if (k != null) k.send(); }
 

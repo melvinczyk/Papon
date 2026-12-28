@@ -76,7 +76,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     private int[] lights = new int[0];
     private int lightCursor;
     @Nullable private BakedGeoModel model;
-    private final Map<GeoBone, float[]> rest = new HashMap<>();
+    // (by the bone itself: its own hash is worked out from its name and its boxes every time)
+    private final Map<GeoBone, float[]> rest = new java.util.IdentityHashMap<>();
+    private final Map<GeoBone, Boxes> boxes = new java.util.IdentityHashMap<>();
     private GeoBone root, torso, body, armR, armL, legR, legL, browR, browL, jersey, lady, rose;
     /** Her row (AuraScene.row): where in the seats, and each seat's place in it. */
     private int[] row = {};
@@ -115,8 +117,10 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
         if (m != model) {
             model = m;
             rest.clear();
+            boxes.clear();
             for (GeoBone b : all(m.topLevelBones(), new java.util.ArrayList<>())) {
                 rest.put(b, new float[]{b.getRotX(), b.getRotY(), b.getRotZ()});
+                boxes.put(b, new Boxes(b.getCubes(), b.getName().equals("rose")));          // (a petal: a box turned about itself)
             }
             root = m.getBone("root").orElse(null);
             torso = m.getBone("torso").orElse(null);
@@ -651,7 +655,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     @Override
     public void render(ColiseumCrowdEntity crowd, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
         boolean lamp = KeyLight.on(buffers);
-        draw(crowd, partial, ps, buffers, light);
+        MultiBufferSource quick = com.groid.papon.finale.client.Quick.Source.fight(buffers);
+        draw(crowd, partial, ps, quick, light);
+        com.groid.papon.finale.client.Quick.Source.finish(quick);
         if (lamp) KeyLight.off(buffers);
     }
 
@@ -720,7 +726,6 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             Coliseum.Seat s = seats.get(i);
             if (drawingDead && (int) (rnd(s.seed(), 33) * TEX_DEAD.length) % TEX_DEAD.length != pass - 1) continue;
             double wx = at.x + s.x(), wy = at.y + s.y(), wz = at.z + s.z();
-            float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
             if ((end != null && deadSweep > 0 ? !com.groid.papon.boss.DeathScene.passed(new Vec3(s.x(), s.y(), s.z()), end, endT) : turned(s.seed(), deadSweep)) != drawingDead) continue;
             // (where he sat is gone, and he with it: boss/Ruin)
             double[] flung = end == null ? null : com.groid.papon.boss.Ruin.thrown(s, end, endT);
@@ -730,6 +735,7 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
             // (nobody sits in the lens: one hat there is half the picture)
             if (Cinematic.isActive() && cam.distanceToSqr(wx, wy + 0.9, wz) < 2.2 * 2.2) continue;
             boolean near = d2 < 48 * 48;
+            float angle = (float) Math.atan2(s.z() / (crowd.sizeB() + 10.0), s.x() / (crowd.sizeA() + 10.0));
             int seed = s.seed();
             // (each on his own clock, at the end: DeathScene.lag)
             Vec3 seat = end == null ? null : new Vec3(s.x(), s.y(), s.z());
@@ -964,7 +970,6 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
     }
 
     private final Vector4f v4 = new Vector4f();
-    private final Vector3f n3 = new Vector3f();
 
     private void drawBone(PoseStack ps, GeoBone bone, VertexConsumer vc, int light, float[] skin, boolean near) {
         if (bone.isHidden()) return;
@@ -991,33 +996,9 @@ public class ColiseumCrowdRenderer extends EntityRenderer<ColiseumCrowdEntity> {
                 break;
             }
         }
-        for (GeoCube cube : bone.getCubes()) {
-            // (a petal: a box turned about itself)
-            boolean own = bone == rose && cube.rotation().lengthSqr() > 0;
-            if (own) {
-                ps.pushPose();
-                RenderUtils.translateToPivotPoint(ps, cube);
-                RenderUtils.rotateMatrixAroundCube(ps, cube);
-                RenderUtils.translateAwayFromPivotPoint(ps, cube);
-                m = ps.last().pose();
-                nm = ps.last().normal();
-            }
-            for (GeoQuad quad : cube.quads()) {
-                if (quad == null) continue;
-                nm.transform(n3.set(quad.normal()));
-                GeoVertex first = quad.vertices()[0];
-                m.transform(v4.set(first.position().x(), first.position().y(), first.position().z(), 1));
-                // facing away from the camera (which sits at the origin here): skip it
-                if (n3.x() * v4.x() + n3.y() * v4.y() + n3.z() * v4.z() > 0) continue;
-                for (GeoVertex vert : quad.vertices()) {
-                    Vector3f pos = vert.position();
-                    m.transform(v4.set(pos.x(), pos.y(), pos.z(), 1));
-                    vc.vertex(v4.x(), v4.y(), v4.z(), r, g, b, 1F, vert.texU(), vert.texV(), OverlayTexture.NO_OVERLAY, light,
-                            n3.x(), n3.y(), n3.z());
-                }
-            }
-            if (own) ps.popPose();
-        }
+        // (what faces away from the camera, which sits at the origin here, is left out)
+        Boxes own = boxes.get(bone);
+        if (own != null) own.put(m, nm, vc, light, OverlayTexture.NO_OVERLAY, r, g, b, 1F, true);
         if (bone == props[1]) {
             // the cloth: its hoist down the stick from its tip, flying out from him and a little back, so the bowl sees the whole of it
             ps.pushPose();

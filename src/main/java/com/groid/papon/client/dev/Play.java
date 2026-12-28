@@ -121,14 +121,14 @@ final class Play {
         if (credits) shown++;
         if (finale) last3++;
         boolean dark = b != null && b.getBossState() == BossState.P5_FAREWELL && b.ticksInState() > com.groid.papon.boss.DeathScene.at("black") - 10 || b != null && b.getBossState() == BossState.DEATH || shown > 0;
-        if (dark && (shown < 150 || !credits) && last3 < 170) {
+        if (dark && (shown < 150 || !credits) && last3 < FIRST) {
             PaponMod.LOG.info("[end] tick {} boss {} camera {} scene {} fps {}", tick, b == null ? null : b.getBossState() + " " + b.ticksInState(), Cinematic.isActive(), on, mc.getFps());
             if (tick % 3 == 0) AutoShot.shot(mc, String.format(java.util.Locale.ROOT, "end_%05d_%s", tick, on.replace(' ', '_').replace(':', '_')));
         }
         if (shown == 150) AutoShot.run("papon credits " + (com.groid.papon.credits.Credits.END - 60));
-        if (last3 == 170) AutoShot.run("papon finale " + (com.groid.papon.finale.Ofrenda.END - 60));
+        if (last3 == FIRST) AutoShot.run("papon finale " + (com.groid.papon.finale.Ofrenda.END - 60));
         // out of the finale: his ghost at the truck, and nobody and nothing seen before him
-        if (last3 >= 170) {
+        if (last3 >= FIRST) {
             boolean open = b != null && b.getBossState() == BossState.P6_OPEN;
             if (open) opened++;
             if (!finale || open) {
@@ -139,6 +139,8 @@ final class Play {
         if (opened == 130 || tick > 6000) end(mc, opened >= 130 ? "done" : "never got there");
     }
 
+    /** How much of the finale is played before it is cut short (play:end:long: his altar, whole). */
+    private static final int FIRST = MODE.contains(":long") ? 1000 : 170;
     private static int shown, last3, opened;
 
     /** What was heard on the way. */

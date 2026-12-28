@@ -426,7 +426,7 @@ public final class AuraFx {
 
     /** A scene's paper and light, over whatever is drawn already: {@code cam} the camera on the frame's own ground ({@code pose} turned as that is turned). */
     static void draw(PoseStack pose, Frame f, Vec3 cam, boolean lit) {
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(Minecraft.getInstance().renderBuffers().bufferSource());
         Matrix4f m = pose.last().pose();
         VertexConsumer paper = buffers.getBuffer(RenderType.entityCutoutNoCull(BLANK));
         for (float[] q : f.paper) {

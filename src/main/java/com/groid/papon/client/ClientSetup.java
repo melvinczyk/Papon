@@ -22,7 +22,7 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> SkinnedMesh.clear());
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> { SkinnedMesh.clear(); Boxes.clear(); });
     }
 
     @SubscribeEvent

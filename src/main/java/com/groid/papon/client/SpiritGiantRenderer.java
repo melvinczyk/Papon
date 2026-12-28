@@ -75,7 +75,8 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
     }
 
     @Override
-    public void render(SpiritGiantEntity g, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
+    public void render(SpiritGiantEntity g, float yaw, float partial, PoseStack ps, MultiBufferSource given, int light) {
+        MultiBufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(given);
         Frame fr = new Frame();
         fr.origin = g.getPosition(partial);
         fr.cam = entityRenderDispatcher.camera.getPosition();
@@ -118,6 +119,7 @@ public class SpiritGiantRenderer extends EntityRenderer<SpiritGiantEntity> {
             if (swipe && fr.act < SpiritGiantEntity.SWIPE_FROM + 2) swipeBand(glow, fr, g, i);
         }
         tells(glow, fr, g, partial);
+        com.groid.papon.finale.client.Quick.Source.finish(buffers);
     }
 
     /** How wide its jaw is (degrees): breathing, working, wide as it roars and fires. */
