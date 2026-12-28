@@ -238,7 +238,7 @@ def frame(t):
     if t >= END:
         days(img, t - END)
         return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
-    card(img, t, window(t, C['CARD'], C['CARD_END'], 24))
+    card(img, t, ramp(t, C['CARD'], C['CARD'] + C['CARD_IN']) * (1 - ramp(t, C['CARD_END'] - 24, C['CARD_END'])))
     last = len(PICS) - 1
     for i in range(len(PICS)):
         a, b = at(i), C['BLACK'] if i == last else at(i + 1)

@@ -534,6 +534,15 @@ public final class Fight {
         if (event.isCanceled() && lands(event.getEntity(), event.getSource())) event.setCanceled(false);
     }
 
+    /** He is dying, right here: the fight is over and its rules with it. */
+    private static boolean atHisEnd(ServerPlayer p) { return !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty(); }
+
+    /** ...and what it left burning, falling or flying hurts nobody while they watch (2026-12-27). */
+    @SubscribeEvent
+    public static void onAttackAtHisEnd(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && of(p) == null && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && atHisEnd(p)) event.setCanceled(true);
+    }
+
     /** The same a step later. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onSoftened(LivingHurtEvent event) {
@@ -731,7 +740,7 @@ public final class Fight {
         }
         if (f == null) {
             // (his last scene has no fight any more: nobody is taken out of the end of it but by an operator)
-            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty()) {
+            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && atHisEnd(p)) {
                 event.setCanceled(true);
                 p.setHealth(1);
             }

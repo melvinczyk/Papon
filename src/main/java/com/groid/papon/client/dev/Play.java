@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Play {
     private static final String MODE = System.getProperty("papon.autoshot", "");
+    private static final boolean END = MODE.contains(":end");
     static final boolean ON = MODE.equals("play") || MODE.startsWith("play:");
     private static final boolean NO_FIGHT = MODE.contains(":fight"), SHORT = MODE.contains(":short"), FILM = MODE.contains(":film"), CHECK = MODE.contains(":check"), LAST = CHECK || MODE.contains(":death");
     /** How long each stage of the fight goes on. */
@@ -42,6 +43,7 @@ final class Play {
             case 260 -> AutoShot.run("papon fraud");
             default -> {}
         }
+        if (END && tick >= 250) { ending(mc, tick); return; }
         if (tick < 280) return;
         PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
         since++;
@@ -72,6 +74,7 @@ final class Play {
             if (b == null || !b.muertosFight() || !(b.getBossState() == BossState.IDLE || idle >= 0)) return;
             if (idle < 0) { idle = 0; Film.mark("FIGHT"); }
             idle++;
+            AutoShot.whole(mc);
             if (!Cinematic.isActive()) fight(mc, b);
             if (idle == STAGE[0]) hp(b, 0.16F);
             if (idle == STAGE[1]) hp(b, 0.08F);
@@ -105,6 +108,44 @@ final class Play {
             if (k > 160 && k < 420) AutoShot.lookAtPoint(mc, v.position().add(0, 1.6, 0));
             if (k == 420) end(mc, "done");
         }
+    }
+
+    /** -Pautoshot=play:end: /papon ending, and every tick of the way from his last picture into the credits and out of them into the finale: what is up, what is heard, a picture every third. */
+    private static void ending(Minecraft mc, int tick) {
+        if (tick == 250) AutoShot.run("papon ending 6");
+        if (tick < 262) return;
+        PaponBossEntity b = AutoShot.nearest(mc, PaponBossEntity.class);
+        var c = com.groid.cine.client.ClientScenes.ctx();
+        String on = c == null ? "none" : c.key + " " + c.t();
+        boolean credits = com.groid.cine.client.ClientScenes.running(com.groid.papon.credits.Credits.KEY), finale = com.groid.cine.client.ClientScenes.running(com.groid.papon.finale.Ofrenda.KEY);
+        if (credits) shown++;
+        if (finale) last3++;
+        boolean dark = b != null && b.getBossState() == BossState.P5_FAREWELL && b.ticksInState() > com.groid.papon.boss.DeathScene.at("black") - 10 || b != null && b.getBossState() == BossState.DEATH || shown > 0;
+        if (dark && (shown < 150 || !credits) && last3 < 170) {
+            PaponMod.LOG.info("[end] tick {} boss {} camera {} scene {} fps {}", tick, b == null ? null : b.getBossState() + " " + b.ticksInState(), Cinematic.isActive(), on, mc.getFps());
+            if (tick % 3 == 0) AutoShot.shot(mc, String.format(java.util.Locale.ROOT, "end_%05d_%s", tick, on.replace(' ', '_').replace(':', '_')));
+        }
+        if (shown == 150) AutoShot.run("papon credits " + (com.groid.papon.credits.Credits.END - 60));
+        if (last3 == 170) AutoShot.run("papon finale " + (com.groid.papon.finale.Ofrenda.END - 60));
+        // out of the finale: his ghost at the truck, and nobody and nothing seen before him
+        if (last3 >= 170) {
+            boolean open = b != null && b.getBossState() == BossState.P6_OPEN;
+            if (open) opened++;
+            if (!finale || open) {
+                PaponMod.LOG.info("[end] tick {} back: boss {} camera {} scene {}", tick, b == null ? null : b.getBossState() + " " + b.ticksInState(), Cinematic.isActive(), on);
+                if (tick % 3 == 0) AutoShot.shot(mc, String.format(java.util.Locale.ROOT, "end_%05d_back_%d", tick, opened));
+            }
+        }
+        if (opened == 130 || tick > 6000) end(mc, opened >= 130 ? "done" : "never got there");
+    }
+
+    private static int shown, last3, opened;
+
+    /** What was heard on the way. */
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    static final class Heard {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void on(net.minecraftforge.client.event.sound.PlayStreamingSourceEvent e) { if (END) PaponMod.LOG.info("[end] music {}", e.getSound().getLocation()); }
     }
 
     private static void go(int to) { step = to; since = 0; PaponMod.LOG.info("[play] step {}", to); }

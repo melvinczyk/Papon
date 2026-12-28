@@ -582,22 +582,55 @@ public final class DeathFx {
             Minecraft.getInstance().getSoundManager().stop(farewell);
             farewell = null;
         }
-        if (gone < 0) return;
-        if (farewell != null || gone > 20) return;
-        farewell = new Farewell();
+        // (the credits' pictures, once it is black: five ticks before they begin)
+        boolean dark = b != null && b.getBossState() == BossState.P5_FAREWELL && b.ticksInState() >= at("black") + 50;
+        if (dark && !readied && com.groid.papon.finale.Ofrenda.available()) com.groid.papon.credits.client.CreditsScript.ready();
+        readied = dark;
+        if (gone < 0 || farewell != null || gone > 1780) return;
+        // (come in late, or /papon ending: from where it would be by now)
+        farewell = new Farewell(gone > 20 ? gone / 20F : 0);
         Minecraft.getInstance().getSoundManager().play(farewell);
     }
 
     /** Amor Eterno, the same wherever the camera is, and down under his last words (VoiceDuck.music). */
     private static final class Farewell extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
-        private Farewell() {
+        private final float from;
+
+        private Farewell(float from) {
             super(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(PaponMod.id("music.amor_eterno.a")), net.minecraft.sounds.SoundSource.RECORDS, net.minecraft.util.RandomSource.create());
             attenuation = Attenuation.NONE;
             relative = true;
+            this.from = from;
         }
 
         @Override
         public void tick() { volume = VoiceDuck.music(); }
+
+        /** The first {@link #from} seconds of it are read and thrown away. */
+        @Override
+        public java.util.concurrent.CompletableFuture<net.minecraft.client.sounds.AudioStream> getStream(net.minecraft.client.sounds.SoundBufferLibrary library, net.minecraft.client.resources.sounds.Sound sound, boolean looping) {
+            var stream = super.getStream(library, sound, looping);
+            return from <= 0 ? stream : stream.thenApply(s -> {
+                var f = s.getFormat();
+                long left = (long) (from * f.getFrameRate()) * f.getFrameSize();
+                try {
+                    while (left > 0) {
+                        int n = s.read((int) Math.min(left, 65536)).remaining();
+                        if (n == 0) break;
+                        left -= n;
+                    }
+                } catch (java.io.IOException e) { PaponMod.LOG.warn("[boss] his last song from its beginning", e); }
+                return s;
+            });
+        }
+    }
+
+    private static boolean readied;
+
+    /** The credits have the rest of it. */
+    public static void songOver() {
+        if (farewell != null) Minecraft.getInstance().getSoundManager().stop(farewell);
+        farewell = null;
     }
 
     /** Seconds into his last song, or -1. */

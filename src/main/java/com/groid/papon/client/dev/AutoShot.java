@@ -1958,14 +1958,7 @@ public final class AutoShot {
         if (k == 2) run("effect give @s regeneration 100000 4 true", "effect give @s resistance 100000 4 true");
         if (k % 20 == 0) PaponMod.LOG.info("[autoshot] phases: {} t{} hp {} p3 {} p4 {} form {}", s, b.ticksInState(), (int) b.getHealth(),
                 b.isPhaseThree(), b.isPhaseFour(), b.form());
-        // (stood still for all of it, and no resistance counts in his fight: whole again every tick, or phase three never ends)
-        var server = mc.getSingleplayerServer();
-        var id = mc.player.getUUID();
-        if (server != null) server.execute(() -> {
-            var p = server.getPlayerList().getPlayer(id);
-            var f = p == null ? null : com.groid.papon.fight.Fight.of(p);
-            if (f != null && p.isAlive() && !f.out(p)) f.whole(p);
-        });
+        whole(mc);
         if (!com.groid.papon.client.Cinematic.isActive()) lookAt(mc, b);
         float max = b.getMaxHealth();
         if (PHASES_DOWN) {
@@ -3131,7 +3124,7 @@ public final class AutoShot {
         if (taken.add(name)) shot(mc, name);
     }
 
-    private static void shot(Minecraft mc, String name) {
+    static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, "papon_" + name + ".png", mc.getMainRenderTarget(),
                 msg -> PaponMod.LOG.info("[autoshot] {}", name));
     }
@@ -3193,5 +3186,16 @@ public final class AutoShot {
 
     static {
         if (ENABLED) PaponMod.LOG.info("[autoshot] on: screenshots go to run/screenshots/papon_*.png");
+    }
+
+    /** The test player whole again (every tick): no resistance counts in his fight, and stood still for a whole phase they are never through it. */
+    static void whole(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        if (server != null) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            var f = p == null ? null : com.groid.papon.fight.Fight.of(p);
+            if (f != null && p.isAlive() && !f.out(p)) f.whole(p);
+        });
     }
 }

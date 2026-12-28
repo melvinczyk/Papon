@@ -972,6 +972,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     }
 
     /** At his window, square on to the line: the scene's cameras are laid out from him, and the cook he was a moment ago stood turned to whoever he was serving (8 degrees off: every shot of it cut somebody off). */
+    public boolean hasTruck() { return truck != null; }
+
     public void setTruck(com.groid.papon.journey.TacoLine line) {
         truck = line;
         layOutTruck();
@@ -14113,9 +14115,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             // (2026-12-14) the finale's Act I: his last line is never cut off; then picture and sound fade out together, and the
             // fighters wake three days later at his ofrenda (finale/OfrendaScene). Without the Cinematic Engine: as before.
             // (a dev tour's boss dying, or one left over from the last run, must not take its camera away)
-            String mode = System.getProperty("papon.autoshot", "");
-            boolean tour = !(mode.isEmpty() || mode.equals("ending") || mode.equals("play") || mode.startsWith("play:"));
-            boolean finale = !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
+            boolean finale = goesOn(level);
             // (scene 7 has said all of it, and it is black already: the song goes on under the credits)
             int hold = ended ? 1 : Math.max(BossState.DEATH.duration, VoiceLines.ticks("p4_death", 0) + 12);
             if (finale && !ended && deathTime == hold) {
@@ -14123,7 +14123,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             }
             if (deathTime >= hold + (finale && !ended ? FINALE_FADE : 0)) {
                 List<ServerPlayer> fighters = deathWitnesses(level);
-                leaveArena(level);
                 // the Skyline he made out of his van stays where it is: its fob, tied to it, for whoever beat him
                 CaravanEntity car = van(level);
                 if ((car != null && car.isSkyline()) || isAscended()) {
@@ -14133,7 +14132,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 }
                 // back behind his counter, a changed Papon; then Gerbin's presents (and everyone back to the truck)
                 com.groid.papon.journey.TacoLine truckAt = truck;
-                Vec3 portal = portalAt, giftAt = home != null ? home : position();
+                Vec3 portal = portalAt, giftAt = arena != null ? arena.ground : home != null ? home : position();
                 // (everybody who was there as he fell, whoever is still here now: boss/Winners)
                 java.util.Set<UUID> all = new java.util.LinkedHashSet<>(stood);
                 for (ServerPlayer p : fighters) all.add(p.getUUID());
@@ -14151,8 +14150,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 Fx.chunks(level, position().add(0, 1, 0), 16, 0.35F, Fx.POTATO, 0.6);
                 // no victory jingle: the finale's black and silence are the ending. Gerbin's presents after the scene, back home
                 // (2026-12-24) the credits first (credits/Credits), out of the same black; they go on to "3 Days Later"
-                if (finale && !fighters.isEmpty()) com.groid.papon.credits.CreditsScene.beforeFinale(level.getServer(), fighters, rewards);
-                else rewards.run();
+                // (2026-12-28) and they are begun before his house is taken down round them: that holds the game up, and it was black for as long
+                boolean credits = finale && !fighters.isEmpty();
+                if (credits) com.groid.papon.credits.CreditsScene.beforeFinale(level.getServer(), fighters, rewards);
+                leaveArena(level);
+                if (!credits) rewards.run();
                 remove(RemovalReason.KILLED);
             }
         }
@@ -14200,6 +14202,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** His health is gone. Everything of the fight's with it: the giant, the rift, his serpents (they are drawn from here on: DeathScene), the dancers, the song. */
     private void startEnd(ServerLevel level) {
+        // (for good: it came back at the top of the black after his last scene, "Papon, the Final Guardian"; 2026-12-28)
+        bossEvent.setVisible(false);
         stood.addAll(Fight.of(this).all());
         for (ServerPlayer p : deathWitnesses(level)) stood.add(p.getUUID());
         Winners.fell(level.getServer(), stood);
@@ -14245,7 +14249,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s == BossState.P5_THRONE) for (MariachiEntity m : band(level)) if (m.isDead() && DeathScene.passed(m.position().subtract(bowl(Vec3.ZERO)), s, t)) m.setDead(false);
         ColiseumCrowdEntity crowd = crowd(level);
         if (crowd != null && s == BossState.P5_THRONE) crowd.setDead(DeathScene.wave(s, t) < 0 ? 1 : 1 - Math.min(1, DeathScene.wave(s, t) / 120));
-        if (s == BossState.P5_FAREWELL && t == DeathScene.at("black")) for (ServerPlayer p : deathWitnesses(level)) PaponNetwork.fade(p, 50, 30, 1);
+        if (s == BossState.P5_FAREWELL && t == DeathScene.at("black")) for (ServerPlayer p : deathWitnesses(level)) PaponNetwork.fade(p, 50, goesOn(level) ? 400 : 30, 1);          // (black until the credits take it off: CreditsScript)
+        if (devEnd > 0 && s == BossState.P5_FALL && t == 20) {
+            toTheEnd(level);
+            return;
+        }
         if (t < DeathScene.length(s)) return;
         if (s != BossState.P5_FAREWELL) {
             setBossState(BossState.values()[s.ordinal() + 1]);
@@ -14256,6 +14264,36 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         drop(0);
         if (champion != null && !champion.isRemoved()) setLastHurtByPlayer(champion);
         die(lastBlow != null ? lastBlow : damageSources().generic());
+    }
+
+    /** After his last scene come the credits and the finale (never in a dev tour's own scenes, which must not have their camera taken away). */
+    private static boolean goesOn(ServerLevel level) {
+        String mode = System.getProperty("papon.autoshot", "");
+        boolean tour = !(mode.isEmpty() || mode.equals("ending") || mode.equals("play") || mode.startsWith("play:"));
+        return !tour && com.groid.papon.finale.Ofrenda.available() && com.groid.papon.finale.FinaleSet.level(level.getServer()) != null;
+    }
+
+    /** /papon ending: how many ticks before the black he is to be put to; 0: he dies the long way. */
+    private int devEnd;
+
+    /** The end of his last scene, {@code seconds} before it goes black, wherever he is in the fight: his song from there, and on into the credits (/papon ending). */
+    public void devEnding(ServerLevel level, int seconds) {
+        devEnd = Math.max(1, seconds * 20);
+        if (arena == null) devPhaseTwo(level);
+        if (arena == null) { devEnd = 0; return; }
+        while (!arena.built()) arena.buildStep(level, 24000);
+        if (getBossState().theEnd()) toTheEnd(level);
+        else force(BossState.P5_FALL);
+    }
+
+    private void toTheEnd(ServerLevel level) {
+        setBossState(BossState.P5_FAREWELL);
+        entityData.set(DATA_TICKS, stateTicks = Math.max(1, DeathScene.at("black") - devEnd));
+        devEnd = 0;
+        for (MariachiEntity m : band(level)) m.setDead(false);
+        ColiseumCrowdEntity crowd = crowd(level);
+        if (crowd != null) crowd.setDead(0F);
+        crowdMood(level, DeathCues.mood(BossState.P5_FAREWELL, stateTicks));
     }
 
     private void band(ServerLevel level, BossState s, int t) {

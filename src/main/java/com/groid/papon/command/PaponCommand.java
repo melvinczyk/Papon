@@ -58,6 +58,7 @@ import java.util.UUID;
  *   boss                Chef Papon (the boss) right here, his van parked beside you (testing)
  *   van                 a van in front of you (testing; normally it comes with the truck)
  *   bossstate <STATE>   force the nearest boss into a state (testing)
+ *   ending [seconds]    the last seconds of his death (8), with its music, then the credits, the finale and the truck (testing)
  *   cutaway <WHO>       cut to the band now (TRUMPETS, VIOLINS, GUITARRON, STRINGS, CORO, STANDS; testing)
  *   giant <MOVE>        El Gigante now: summon, lunge, grab, swipe, slam, slam2, laser, stomp (on its legs); portal (its rift closes in 8 s), sink (testing;
  *                       with no boss near, a wild one: summoned here, or the nearest told what to do)
@@ -97,6 +98,8 @@ public final class PaponCommand {
                 .then(Commands.literal("boss").executes(PaponCommand::boss))
                 .then(Commands.literal("shop").executes(PaponCommand::shop))
                 .then(Commands.literal("after").executes(PaponCommand::after))
+                .then(Commands.literal("ending").executes(c -> ending(c, 8))
+                        .then(Commands.argument("seconds", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 160)).executes(c -> ending(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seconds")))))
                 .then(Commands.literal("van").executes(PaponCommand::van))
                 .then(Commands.literal("serpents").executes(PaponCommand::serpents))
                 .then(Commands.literal("band").then(Commands.argument("what", StringArgumentType.word())
@@ -385,6 +388,20 @@ public final class PaponCommand {
         if (f == null) return fail(c, "Nobody to open it.");
         f.open(level);
         c.getSource().sendSuccess(() -> Component.literal("Open for business."), true);
+        return 1;
+    }
+
+    /** The last seconds of his death, music and all, and from there whatever follows it by itself: the credits, the finale, the truck. */
+    private static int ending(CommandContext<CommandSourceStack> c, int seconds) {
+        ServerLevel level = c.getSource().getLevel();
+        Vec3 pos = c.getSource().getPosition();
+        PaponBossEntity boss = level.getEntitiesOfClass(PaponBossEntity.class, new AABB(pos, pos).inflate(64)).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(pos))).orElse(null);
+        if (boss == null) boss = TacoBoss.spawnHere(level, pos, c.getSource().getRotation().y + 180, null);
+        if (boss == null) return fail(c, "Could not create the boss.");
+        // (one who came out of no truck: the one close by is where you come back to)
+        TacoVendorEntity v = TacoTruckScene.vendorNear(level, pos, 64);
+        if (v != null && v.getLine() != null && !boss.hasTruck() && !boss.inColiseum()) boss.setTruck(v.getLine());
+        boss.devEnding(level, seconds);
         return 1;
     }
 

@@ -398,6 +398,17 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
 
+## What only the game showed (2026-12-27, the bug hunt)
+- **Several farewell songs at once** (a slow game): the client's clock of a state steps back when the server lags, and `DeathFx` began Amor Eterno again each time. It begins once a death.
+- **Two ghosts at the window** in scene 8: the vendor hides while his ghost opens the truck, but the game sets a mob's visibility again from its potions on its first tick (`updateInvisibilityStatus`). `TacoVendorEntity` overrides it.
+- **A petal over the whole picture** in P4_BOW: marigolds nearer than about 2.5 blocks to the lens are not drawn (`GuardianFx.inTheEye`).
+- **The "Feeling... weak?" camera stood in the truck's wall** and was pushed onto the roof: nearer and wider now. WEAK is in the simulator's truck scene too.
+- **What the fight left in the air could hurt whoever watched him die**: `Fight.onAttackAtHisEnd`.
+- **His death did not go straight into the credits** (2026-12-28, the user: "we glitch out at the black screen and see Papon:xxx at the very top"): his boss bar came back when the scene's camera let go, text and items stand nearer than the black that was drawn over them, and the black ran out while the server took 72,000 blocks down before it began the credits. Now: the bar is off for good (`startEnd`), `ScreenFade` is drawn over everything, holds until the credits take it off, covers the loading screens and goes by its own clock (a new world's begins at nought), and the credits begin before the bowl is taken down (`tickDeath`).
+- **The credits' song sometimes never began**: the engine's first tick of a scene can be its second, and a cue `.at(0, ...)` is then never given. Theirs goes by the first tick there is. The engine still does it (Groid World has 33 files with `.at(0`).
+- **See the end quickly**: `/papon ending [seconds]` in any game (8 by default: that long before the black, his song from where it would be, then the credits, the finale, the truck if one is near; hold the skip key to go through a scene). `-Pautoshot=play:end` does it by itself, short cuts included, about a minute, with a picture every third tick of every join and all the music in the log.
+- `-Pautoshot=scene:...` leaves the credits and the finale out on purpose (`tickDeath`, `tour`). To see the ending in its order: `-Pautoshot=play:death`.
+
 ## What only the game showed (2026-12-25, his death filmed there)
 The simulator never asks any of these; every scene still to be filmed can have them.
 - **The fight went on through his death** (its layers looked only for `phaseFour()`): the moon's beam and the roses killed whoever was watching. All of phase four's ticks stop at `theEnd()`, the guardian's serpents are not brought back (`keepGuardian`), and nobody near can be hurt (`CommonEvents.onHurtAtHisDeath`).

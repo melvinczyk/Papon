@@ -41,7 +41,8 @@ public class CrowdRenderer<T extends TacoNpc> extends GeoEntityRenderer<T> {
     @Override
     public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(entity, yaw, partialTick, pose, buffers, light);
-        bubble(entity, pose, buffers, light);
+        // (kept out of a cutscene's picture, and what they say with them)
+        if (!Cinematic.hidden(entity)) bubble(entity, pose, buffers, light);
     }
 
     /** What it says, over its head. */

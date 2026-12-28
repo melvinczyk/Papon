@@ -46,6 +46,9 @@ public final class CreditsScript {
     private static final List<Picture> ALL = pictures();
     private static final int WHITE = 0xFFFFFF, GREY = 0x9A9A9A, GOLD = 0xF2B632;
 
+    /** His last scene has just gone black: the pictures are read now, in the dark, not on the credits' first frame. */
+    public static void ready() { ClientScenes.prepare(KEY); }
+
     public static void register() { ClientScenes.register(KEY, CreditsScript::build); }
 
     private static List<Picture> pictures() {
@@ -66,16 +69,25 @@ public final class CreditsScript {
     }
 
     private static Storyboard build() {
+        boolean[] begun = {false};
         return Storyboard.of()
                 // (nothing of the world is seen: up, where there is least of it to draw)
                 .shot(0, END, "credits", (c, t, k) -> new Shot(c.anchor.add(0, 150, 0), c.anchor.add(0.1, 250, 0), 70, t == 0).asExact())
                 .hideMobs(c -> true)
                 .hush()
-                .at(0, (c, t) -> CineSound.ramp("papon:music.amor_eterno.b", null, time -> 1F - Cam.ramp(time, END - 12, END - 2), time -> 1F))
+                // (on the first tick there is, whichever that is: the engine's first can be its second, and a cue at 0 was then never given: no song at all; 2026-12-28)
+                .every(0, 40, 1, (c, t) -> {
+                    if (begun[0]) return;
+                    begun[0] = true;
+                    com.groid.papon.client.ScreenFade.clear();
+                    com.groid.papon.client.DeathFx.songOver();
+                    CineSound.ramp("papon:music.amor_eterno.b", null, time -> 1F - Cam.ramp(time, END - 12, END - 2), time -> 1F);
+                })
                 .preload(p -> { if (logo != null) p.textures(logo.id()); for (Picture i : ALL) p.textures(i.id()); })
                 .hud(CreditsScript::hud)
                 // (100 MB on the graphics card, wanted once)
                 .onEnd((c, t) -> {
+                    com.groid.papon.client.ScreenFade.hold(20, 10);
                     var textures = Minecraft.getInstance().getTextureManager();
                     if (logo != null) textures.release(logo.id());
                     for (Picture i : ALL) textures.release(i.id());
@@ -87,7 +99,7 @@ public final class CreditsScript {
         g.fill(0, 0, w, h, 0xFF000000);
         g.pose().pushPose();
         g.pose().scale(s, s, 1F);
-        card(g, wide, t, window(t, CARD, CARD_END, 24));
+        card(g, wide, t, Cam.ramp(t, CARD, CARD + CARD_IN) * (1F - Cam.ramp(t, CARD_END - 24, CARD_END)));
         int last = ALL.size() - 1;
         for (int i = 0; i <= last; i++) {
             float from = from(i), to = i == last ? BLACK : from(i + 1);

@@ -146,8 +146,8 @@ final class SceneShots {
         }
         // (killed by his fight in the middle of his death, and the film went on without anybody in it)
         if (mc.player.isDeadOrDying()) { wrong("you died in " + s); PaponMod.LOG.info("[check] {}: FAIL {}", scene(), WRONG); mc.stop(); }
-        // (the first moments of a scene asked for by name are still the jump to it: a bowl built round you, or what hit you just before)
-        if (mc.player.hurtTime > 0 && b.ticksInState() > 12) wrong("you were hurt in " + s);
+        // (full health and a flinch is the fight letting go of them as he falls: 40 back to their own 20)
+        if (mc.player.hurtTime > 0 && b.ticksInState() > 12 && mc.player.getHealth() < mc.player.getMaxHealth()) wrong("you were hurt in " + s + " (" + mc.player.getHealth() + " left)");
         if (s.theEnd() && b.ticksInState() > 45) {
             // (2026-12-25: he was at his jefe's side in the simulator, and on the stage in the game; the fight's serpents came back over them; you were in none of it)
             if (!mc.level.getEntitiesOfClass(com.groid.papon.boss.SkySerpentEntity.class, b.getBoundingBox().inflate(300)).isEmpty()) wrong("the fight's serpents are there in " + s);

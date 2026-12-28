@@ -499,6 +499,7 @@ Dev in worktrees is fine (`./gradlew compileJava`, `./gradlew runServer` in `run
   run papon tacoline`. Fight: `/papon reveal` or `/papon boss`; `/papon bossstate <STATE>` (P3_KNOCKBACK, P4_FALL, any P3_/P4_
   move forces the form).
 - Two autoshots at once: `-Prundir=<a copy of run/>` for each (`cp -Rc`: config, mods, options.txt, saves/papon_shots). "Can't find a primary monitor" = the display is asleep: `caffeinate -u -d -t 600`.
+- **The ending, quickly** (2026-12-28): `/papon ending [seconds before the black]` in a game, `-Pautoshot=play:end` by itself (death, credits, finale, truck: every join filmed, all music logged). `scene:death` leaves the credits and the finale out on purpose.
 - **Autoshot client** (`./gradlew runClient -Pautoshot[=X]`, shots in `run/screenshots/papon_*.png`, then quits): default (truck,
   unmasking, phase one), `phase2`, `coliseum`, `phase3` (ends with an Ascended move showcase), `phase4`, `climax` (the giant from every
   side, the storm, El Juicio Final), `phases` / `phasesdown` (real hits through phase three and into phase four; `phasesdown` with the coliseum down first), `serpents`, `voice`,
