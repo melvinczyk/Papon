@@ -89,6 +89,7 @@ public final class ClientEvents {
     public static void onRenderSpotlights(net.minecraftforge.client.event.RenderLevelStageEvent event) {
         if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
             ColiseumCrowdRenderer.frustum = event.getFrustum();
+            com.groid.papon.finale.client.Quick.picture();
         }
     }
 

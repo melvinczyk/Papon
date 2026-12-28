@@ -348,39 +348,182 @@ def siempre():
     return c
 
 
-def guardian():
-    """Carved: square, cornered in steps; jade in the cuts once he is lit. The stone and the light in it are two pieces."""
-    c = Card()
-    bone = ['3b3040', '5f5058', '8f7f78', 'bfb09a', 'e4d8bb', 'fbf5df']
-    text, base = 'PAPON', []
+SKY = {'magenta': 'e8468f', 'orange': 'f59a24', 'teal': '35c9b0', 'purple': '9a4fd0'}
 
-    def make(ch, i): return paint(letter(ch, 42, 11, 8, 1.06, (0, 0), 3), bone, ('6a5a5e', '241a2c'), 5, 3, lambda x, y, w, h: .9 - .45 * y / h, 40 + i, .8, 1.2, ('06030c', 160), '120b18')
-    c.word(text, 0, 7, make)
-    # a line cut down the middle of every stroke: dark in the stone, jade with a light in it
+
+def marigold(R, seed):
+    """A cempasuchil from above: ruffled petals in rings, each ring lying on the one outside it, deep orange at the rim, yellow in the heart. R: texels from its middle to its rim."""
+    ramp = [hexc(q) for q in ('8c2f12', 'c9500f', 'ee7d14', 'fba626', 'ffcf4a', 'ffee9c')]
+    n, q = 2 * R + 3, 6
+    y, x = (np.mgrid[0:n * q, 0:n * q] + .5) / q - n / 2
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    rnd = np.random.default_rng(seed)
+    v = np.full(r.shape, -1.)
+    rings = max(3, round(R / 1.9))
+    for k in range(rings):
+        out, m = R * (1 - k / rings), max(5, round((R * (1 - k / rings)) * 1.7))
+        ph = rnd.random() * 6.28
+        u = ((a + ph) * m / (2 * math.pi)) % 1 - .5                       # across one petal
+        edge = out * (1 - .5 * np.abs(u) ** 2.2)
+        on = r < edge
+        fold = (edge - r) / (R / rings)                                   # 0 at its lip, 1 where the next lies on it
+        v[on] = (.16 + .62 * k / rings + .34 * np.clip(1 - fold, 0, 1) - .3 * (np.abs(u) > .4) - .06 * (x + y) / R)[on]
+    v = v.reshape(n, q, n, q)
+    solid = (v >= 0).mean((1, 3)) >= .5
+    mean = np.where(v >= 0, v, 0).sum((1, 3)) / np.maximum(1, (v >= 0).sum((1, 3)))
+    im = np.zeros((n, n, 4), np.uint8)
+    c = np.clip(np.round(mean * (len(ramp) - 1)), 0, len(ramp) - 1).astype(int)
+    im[solid, :3] = np.array(ramp)[c[solid]]
+    im[solid, 3] = 255
+    return im
+
+
+def leaves(im, at, seed):
+    """A flower with a leaf or two out from under it."""
+    n = im.shape[0]
+    o = np.zeros((n + 8, n + 8, 4), np.uint8)
+    y, x = np.mgrid[0:n + 8, 0:n + 8] + .5 - (n + 8) / 2
+    for w in at:
+        c, s = math.cos(w), math.sin(w)
+        u, v = x * c + y * s, -x * s + y * c
+        R = n / 2 + 2.5
+        wide = 2.4 * np.sin(np.clip((u - 1) / (R - 1), 0, 1) * math.pi) ** .7
+        m = (u > 1) & (u < R) & (np.abs(v) < wide)
+        o[m] = (*hexc('2f7d46'), 255)
+        o[m & (v < 0)] = (*hexc('4fa653'), 255)
+    o[4:-4, 4:-4][im[..., 3] > 0] = im[im[..., 3] > 0]
+    return o
+
+
+def bandsman(clip, t, turn, own, tex='mariachi_muertos'):
+    """One of his dead band in a moment of a clip, from in front and a little above, with what he plays (``own``), a texel a texel (his own model and skin)."""
+    import geo_render
+    from anim_preview import pose
+    from PIL import Image as I
+    geo = json.load(open(os.path.join(ASSETS, 'geo/entity/mariachi.geo.json')))['minecraft:geometry'][0]
+    anim = json.load(open(os.path.join(ASSETS, 'animations/entity/mariachi.animation.json')))['animations']['animation.mariachi.' + clip]
+    skin = np.asarray(I.open(os.path.join(ASSETS, 'textures/entity/%s.png' % tex)).convert('RGBA'), float)
+    M, S = pose(geo, anim, t)
+    q, W, H = 4, 44, 46
+    above = {b['name']: b.get('parent') for b in geo['bones']}
+    tc, ts = math.cos(math.radians(15)), math.sin(math.radians(15))
+    zb, img = np.full((H * q, W * q), np.inf), np.zeros((H * q, W * q, 4))
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    sun = np.array([-.35, .8, -.6]) / np.linalg.norm([-.35, .8, -.6])
+    for b in geo['bones']:
+        up = b['name']
+        while up and up not in THINGS: up = above.get(up)
+        if S[b['name']] < .05 or not b.get('cubes') or b['name'].endswith('_floor') or up and up != own: continue
+        for P, uv in geo_render.quads({'bones': [dict(b, parent=None, rotation=None)]}):
+            P = (M[b['name']] @ np.hstack([P, np.ones((4, 1))]).T).T[:, :3]
+            P = np.stack([P[:, 0] * c + P[:, 2] * s, P[:, 1], -P[:, 0] * s + P[:, 2] * c], 1)
+            P = np.stack([P[:, 0], P[:, 1] * tc + P[:, 2] * ts, -P[:, 1] * ts + P[:, 2] * tc], 1)
+            n = np.cross(P[1] - P[0], P[3] - P[0])
+            if np.linalg.norm(n) < 1e-6: continue
+            n /= np.linalg.norm(n)
+            if n[2] > 0: n = -n
+            shade = .62 + .42 * max(0, n @ sun)
+            X, Y = (W / 2 - P[:, 0]) * q, (H - 2 - P[:, 1]) * q
+            A = np.array([[X[1] - X[0], X[3] - X[0]], [Y[1] - Y[0], Y[3] - Y[0]]])
+            if abs(np.linalg.det(A)) < 1e-6: continue
+            x0, x1, y0, y1 = max(0, int(X.min())), min(W * q, int(X.max()) + 1), max(0, int(Y.min())), min(H * q, int(Y.max()) + 1)
+            if x1 <= x0 or y1 <= y0: continue
+            gy, gx = np.mgrid[y0:y1, x0:x1] + .5
+            i = np.linalg.inv(A)
+            u, v = i[0, 0] * (gx - X[0]) + i[0, 1] * (gy - Y[0]), i[1, 0] * (gx - X[0]) + i[1, 1] * (gy - Y[0])
+            z = P[0, 2] + u * (P[1, 2] - P[0, 2]) + v * (P[3, 2] - P[0, 2])
+            tu, tv = uv[0, 0] + u * (uv[1, 0] - uv[0, 0]), uv[0, 1] + v * (uv[3, 1] - uv[0, 1])
+            col = skin[np.clip(tv.astype(int), 0, skin.shape[0] - 1), np.clip(tu.astype(int), 0, skin.shape[1] - 1)]
+            on = (u >= 0) & (u < 1) & (v >= 0) & (v < 1) & (col[..., 3] > 128) & (z < zb[y0:y1, x0:x1])
+            zb[y0:y1, x0:x1][on] = z[on]
+            img[y0:y1, x0:x1][on] = np.concatenate([np.clip(col[..., :3] * shade, 0, 255), np.full((*u.shape, 1), 255)], 2)[on]
+    k = img.reshape(H, q, W, q, 4)
+    a = k[..., 3].mean((1, 3)) / 255
+    rgb = k[..., :3].sum((1, 3)) / np.maximum(1, (k[..., 3] > 0).sum((1, 3)))[..., None]
+    return np.dstack([rgb, np.where(a >= .5, 255, 0)]).astype(np.uint8)
+
+
+THINGS = ('guitar', 'vihuela', 'guitarron', 'requinto', 'trumpet', 'violin', 'bow', 'maraca', 'hand_mic', 'mic_stand', 'mic', 'shades', 'chair')
+
+
+def sugar_skull(w):
+    """The moon's own (tools/src/sugar_skull.webp), w texels across: {skull, jaw, mouth, eyes}, each with where it stands in it."""
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src/sugar_skull.webp')).convert('RGBA')
+    im = im.crop(im.getchannel('A').getbbox())
+    h = round(w * im.size[1] / im.size[0])
+    a = np.asarray(im.resize((w, h), Image.BOX), float)
+    grey = a[..., :3].mean(2, keepdims=True)
+    rgb = np.clip((grey + (a[..., :3] - grey) * 1.5 - 118) * 1.25 + [160, 160, 172], 0, 255)                    # (its black lines thin out this small: the colours carry it)
+    rgb = np.asarray(Image.fromarray(rgb.astype(np.uint8)).quantize(28, dither=Image.Dither.NONE).convert('RGB'))
+    full = np.dstack([rgb, np.where(a[..., 3] > 127, 255, 0)]).astype(np.uint8)
+    yy, xx = np.mgrid[0:h, 0:w]                                              # (the petals round its eyes, one by one: averaged away at this size)
+    for cx in (.255, .735):
+        ry, rx = (yy + .5 - h * .40) / (h * .118), (xx + .5 - w * cx) / (w * .175)
+        r, turn = np.hypot(rx, ry), np.arctan2(ry, rx)
+        petal = np.floor((turn + math.pi) / (2 * math.pi) * 12).astype(int) % 2 == 0
+        ring = (r >= .86) & (r < 1.12)
+        full[ring & petal, :3], full[ring & ~petal, :3] = hexc('f59a24'), hexc('d8367f')
+        full[(r < .86) & (r > .62), :3] = hexc('4a1c52')
+    cut = round(h * .765)                                                    # between its teeth
+    top, jaw = full.copy(), full.copy()
+    top[cut:], jaw[:cut] = 0, 0
+    y, x = np.mgrid[0:h, 0:w]
+    m = np.zeros((7, w, 4), np.uint8)
+    m[:, round(w * .24):round(w * .77)] = (*hexc('1a0812'), 255)
+    e = np.zeros((h, w, 4), np.uint8)
+    for cx in (.255, .735):
+        r = np.hypot((x + .5 - w * cx) / (w * .085), (y + .5 - h * .40) / (h * .062))
+        e[r < 1] = (*hexc('4fe3b0'), 255)
+        e[r < .62] = (*hexc('d8fff0'), 255)
+    return {'skull': (top, 0, 0), 'jaw': (jaw[cut:], 0, cut), 'mouth': (m, 0, cut - 3), 'eyes': (e, 0, 0)}, h
+
+
+def guardian():
+    """The Day of the Dead (2026-12-28, the user: "more of that theme like day of the dead, marigolds, skeletons"): his name in sugar and bone, painted; the moon's skull for the O; marigolds, and two of
+    his dead band. The bone and the paint on it are two pieces: the paint comes with his wings."""
+    c = Card()
+    bone = ['6e4a52', '9c7468', 'c9a888', 'e6d0a8', 'f6eacb', 'fffbec']
+    text, top, H = 'PAPON', 14, 42
+    paints = ['magenta', 'teal', 'orange', None, 'magenta']
+    parts, sh = sugar_skull(40)
+
+    def make(ch, i):
+        if i == 3: return np.zeros((H + 9, 40 + 6, 4), np.uint8)
+        return paint(letter(ch, H, 12, 9, 1.04, (0, 0), 3), bone, ('b0386f', '5a1c58'), 5, 3, lambda x, y, w, h: .96 - .42 * y / h, 40 + i, .7, 1.1, ('0a0410', 150), '2a0f2c')
+    c.word(text, top, 7, make)
+    x, y = c.pieces['3'][1] + 3, top + H + 4 - sh
+    del c.pieces['3']
+    for n, (im, dx, dy) in parts.items(): c.put(n, im, x + dx, y + dy)
+    c.letters[3] = 'skull'
     for i, ch in enumerate(text):
-        m = letter(ch, 42, 11, 8, 1.06, (0, 0), 3)
-        d = np.zeros(m.shape, int)
-        k, q = m.copy(), 0
+        if i == 3: continue
+        m = letter(ch, H, 12, 9, 1.04, (0, 0), 3)
+        d, k, q = np.zeros(m.shape, int), m.copy(), 0
         while k.any():
             q += 1
             k = k & shift(k, 1, 0) & shift(k, -1, 0) & shift(k, 0, 1) & shift(k, 0, -1)
             d[k] = q
-        groove = (d == 3) & (m)
-        a, x, y = c.pieces['%d' % i]
+        a, px, py = c.pieces['%d' % i]
         lit = np.zeros_like(a)
-        gy, gx = np.nonzero(groove)
-        for yy, xx in zip(gy, gx):
-            a[yy + 3, xx + 3, :3] = hexc('4a3c48')
-            lit[yy + 3, xx + 3] = (*hexc('9dffd2' if yy < 16 else '3fe0a0' if yy < 30 else '1fb07e'), 255)
-        c.put('lit%d' % i, lit, x, y)
-    s = small('THE FINAL GUARDIAN', ['f08a1e', 'ffc23a', 'ffe98a'], '6b2418', 1, 4, 2)
-    c.put('sub', s, -s.shape[1] / 2, 57)
-    # a stepped fret, running out from the middle, either side of it
-    unit = ['oooooooo..', 'o......o..', 'o.oooo.o..', 'o.o..o.o..', 'o.o.oo.o..', 'o.o....o..', 'o.oooooo..', 'o.........', 'oooooooooo']
-    row = np.concatenate([art([u.ljust(10, '.') for u in unit], {'o': 'd9862a'}) for _ in range(5)], 1)
-    row[:4][row[:4, :, 3] > 0] = (*hexc('f7b83e'), 255)
-    c.put('fret_r', row, s.shape[1] / 2 + 7, 59)
-    c.put('fret_l', row[:, ::-1], -s.shape[1] / 2 - 7 - row.shape[1], 59)
+        yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+        lace = (d == 2) & ((xx + yy) % 4 < 2)                               # a line of icing round the edge, in stitches
+        lit[3:3 + m.shape[0], 3:3 + m.shape[1]][lace] = (*hexc(SKY[paints[i]]), 255)
+        # and a little flower wherever the bone is widest, no two near each other
+        put = []
+        for v, qy, qx in sorted(((-d[qy, qx], qy, qx) for qy, qx in zip(*np.nonzero(d >= 5)))):
+            if all(math.hypot(qy - a_, qx - b_) >= 10 for a_, b_ in put): put.append((qy, qx))
+        for qy, qx in put:
+            for ox, oy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): lit[3 + qy + oy, 3 + qx + ox] = (*hexc('ffd257' if ox == oy == 0 else SKY['purple' if paints[i] != 'magenta' else 'orange']), 255)
+        c.put('lit%d' % i, lit, px, py)
+    s = small('THE FINAL GUARDIAN', ['f08a1e', 'ffc23a', 'ffe98a'], '5a1c2c', 1, 4, 2)
+    c.put('sub', s, -s.shape[1] / 2, 71)
+    for i, (R, at, seed) in enumerate(((8, (.5, 2.6), 3), (7, (3.4,), 8), (5, (5.6, 1.2), 12))):
+        c.put('flor%d' % i, leaves(marigold(R, seed), at, seed), 0, 0)
+    for n, clip, turn, own in (('horn', 'play_trumpet', -24, 'trumpet'), ('strings', 'play_guitar', 24, 'guitar')):
+        two = [bandsman(clip, t, turn, own) for t in (.1, 1.0)]
+        on = (two[0][..., 3] > 0) | (two[1][..., 3] > 0)
+        ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
+        for k, im in enumerate(two): c.put('%s%d' % (n, k), im[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1], 0, 0)
     return c
 
 

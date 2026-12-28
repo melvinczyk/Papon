@@ -108,7 +108,7 @@ final class Cast {
         @Override public int ticksInState() { return t; }
         @Override public boolean inColiseum() { return arena; }
         @Override public int form() { return form; }
-        @Override public boolean isPhaseTwo() { return state.ordinal() >= BossState.P2_KNEEL.ordinal() && !state.intro(); }
+        @Override public boolean isPhaseTwo() { return state.ordinal() >= BossState.P2_KNEEL.ordinal() && !state.intro() && state != BossState.WEAK; }
         @Override public boolean isPhaseThree() { return form >= 3 || state.phaseThree(); }
         @Override public boolean muertosFight() { return false; }
         @Override public int orderTick() { return 0; }

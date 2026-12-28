@@ -288,6 +288,12 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
         if (getBandState() != BandState.CATCH) setBandState(BandState.READY);
     }
 
+    /** "GO!!!": all of them at once getting themselves together ({@code delay} ticks late, each into the next one's way). */
+    public void scramble(int delay) {
+        nervousDue = false;
+        due(BandState.SCRAMBLE, delay);
+    }
+
     // ------------------------------------------------------------------ phase four
 
     /** The scar has opened again: the music stops and every jaw drops ({@code delay} ticks late, each his own way). */
@@ -719,6 +725,7 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
             case FIN_MAESTRO -> once("fin_maestro");
             case GIVE -> once("give");
             case QUAKE -> once("quake");
+            case SCRAMBLE -> once("scramble_" + (role.singer() ? "singer" : kind));
             case AGAPE -> once("agape");
             case DREAD -> loop("dread_" + "ab".charAt(role.ordinal() % 2));
             case TAKEN -> once("taken_" + "ab".charAt(role.ordinal() % 2));

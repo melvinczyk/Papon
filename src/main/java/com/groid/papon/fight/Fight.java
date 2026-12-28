@@ -22,7 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -104,7 +103,7 @@ public final class Fight {
 
     private PaponBossEntity boss;
     private final Map<UUID, Challenger> in = new LinkedHashMap<>();
-    /** What is not from any of them (lava, golems, the odd lightning bolt): next to nothing. */
+    /** What is from somebody who is not in it (an operator in creative): next to nothing. */
     private final FightMath.Bucket others = new FightMath.Bucket(0);
     private int now, lastTick;
     /** One of his long scenes was on, the last tick. */
@@ -192,6 +191,7 @@ public final class Fight {
             return;
         }
         FightRules r = FightRules.get();
+        if (now % 5 == 0) Scrolls.sweep(level, boss, boss.inColiseum() ? BOWL : JOIN + 16);
         others.fill(r.damagePerSecond * 0.1 / 20, r.damagePerSecond * 0.1);
         if (s.intro()) return;
         // out of a scene and into the fight: a moment to see where you are
@@ -460,12 +460,17 @@ public final class Fight {
         return direct == p && c != null && c.swingAt == now;
     }
 
+    /** The player whose blow it is, or null: nothing else in the world can hurt him (no mob, pet or summon, no lava, no machine). */
+    @Nullable
+    public static ServerPlayer hand(DamageSource source) { return source.getEntity() instanceof ServerPlayer p && !(p instanceof net.minecraftforge.common.util.FakePlayer) ? p : null; }
+
     /** What a blow is really worth, in his health: 0 and it does nothing. */
     public float toHim(DamageSource source, float amount) {
         FightRules r = FightRules.get();
-        Entity direct = source.getDirectEntity(), cause = source.getEntity();
-        if (cause instanceof OwnableEntity o && o.getOwner() instanceof ServerPlayer owner) cause = owner;
-        if (!(cause instanceof ServerPlayer p) || !fit(p)) return (float) others.take(Math.min(amount, r.damagePerSecond * 0.1));
+        Entity direct = source.getDirectEntity();
+        ServerPlayer p = hand(source);
+        if (p == null) return 0;
+        if (!fit(p)) return (float) others.take(Math.min(amount, r.damagePerSecond * 0.1));
         Challenger c = join(p, r);
         if (c.out()) return 0;
         double want;
@@ -534,6 +539,15 @@ public final class Fight {
         if (event.isCanceled() && lands(event.getEntity(), event.getSource())) event.setCanceled(false);
     }
 
+    /** He is dying, right here: the fight is over and its rules with it. */
+    private static boolean atHisEnd(ServerPlayer p) { return !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty(); }
+
+    /** ...and what it left burning, falling or flying hurts nobody while they watch (2026-12-27). */
+    @SubscribeEvent
+    public static void onAttackAtHisEnd(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && of(p) == null && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && atHisEnd(p)) event.setCanceled(true);
+    }
+
     /** The same a step later. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onSoftened(LivingHurtEvent event) {
@@ -596,7 +610,7 @@ public final class Fight {
             if (f.now < c.safeUntil) blow = 0;
             double lately = 0;
             for (double[] l : c.lost) lately += l[1];
-            blow = FightMath.fair(Math.min(blow, e.getMaxHealth() * r.mostABlow), lately, e.getMaxHealth(), r.mostAtOnce);
+            blow = FightMath.fair(FightMath.eased(Math.min(blow, e.getMaxHealth() * r.mostABlow), r.easedBy), lately, e.getMaxHealth(), r.mostAtOnce);
             double soaked = Math.min(c.yellow, blow);
             e.setAbsorptionAmount((float) (c.yellow - soaked));
             c.gold = e.getAbsorptionAmount();
@@ -731,7 +745,7 @@ public final class Fight {
         }
         if (f == null) {
             // (his last scene has no fight any more: nobody is taken out of the end of it but by an operator)
-            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty()) {
+            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && atHisEnd(p)) {
                 event.setCanceled(true);
                 p.setHealth(1);
             }

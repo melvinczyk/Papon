@@ -45,7 +45,22 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
     }
 
     /** Its own buffers, drawn at once with the distance fog pushed out: it is a hundred blocks off and as big as a hill. */
-    static final MultiBufferSource.BufferSource OWN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.BufferBuilder(1 << 18));
+    static final MultiBufferSource.BufferSource OWN = own();
+
+    /**
+     * Hide and light have a buffer each, all of a serpent in one (2026-12-28): hide, light, hide, light down its sixteen lengths were sixty-odd draws for the two of them. The hides go
+     * to the card first; the light only adds to what it can be seen on, so it is the same picture.
+     */
+    private static MultiBufferSource.BufferSource own() {
+        java.util.Map<RenderType, com.mojang.blaze3d.vertex.BufferBuilder> kept = new java.util.LinkedHashMap<>();
+        for (boolean light : new boolean[]{false, true}) for (String n : new String[]{"ouros", "boros"}) for (String p : new String[]{"head", "body"}) {
+            ResourceLocation tex = end(n, p);
+            kept.put(light ? glow(tex) : RenderType.entityCutoutNoCull(tex), new com.mojang.blaze3d.vertex.BufferBuilder(p.equals("body") ? 1 << 18 : 1 << 16));
+        }
+        return MultiBufferSource.immediateWithBuffers(kept, new com.mojang.blaze3d.vertex.BufferBuilder(1 << 16));
+    }
+
+    private static RenderType glow(ResourceLocation tex) { return RenderType.eyes(new ResourceLocation(tex.getNamespace(), tex.getPath().replace(".png", "_glow.png"))); }
 
     @Override
     public void render(SkySerpentEntity e, float yaw, float partial, PoseStack pose, MultiBufferSource ignored, int light) {
@@ -95,6 +110,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
             double a = s - SkySerpentEntity.HEAD - i * SkySerpentEntity.SEGMENT;
             double b = a - SkySerpentEntity.SEGMENT;
             if (a <= 0) break;
+            if (!seen(path.at(Math.max(0, b)), path.at(a))) continue;
             boolean last = i == SkySerpentEntity.SEGMENTS;
             if (main != null) main.visible = !last;
             if (tail != null) tail.visible = last;
@@ -140,6 +156,14 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         OWN.endBatch();
     }
 
+    /** Whether a length of it from {@code a} to {@code b} (in the world) can be on the screen: with its ruff, which stands out further than it is long. */
+    private static boolean seen(Vec3 a, Vec3 b) {
+        Frustum f = Minecraft.getInstance().levelRenderer.getFrustum();
+        return f == null || f.isVisible(new net.minecraft.world.phys.AABB(a, b).inflate(REACH));
+    }
+
+    private static final double REACH = 2.5 * SkySerpentEntity.SEGMENT;
+
     /** Its head thrown about on its neck ({@code place} has it by the middle, {@code long_} blocks of it). */
     static void thrash(PoseStack pose, float[] a, double long_) {
         pose.translate(0, 0, long_ / 2);
@@ -179,7 +203,7 @@ public class SkySerpentRenderer extends EntityRenderer<SkySerpentEntity> {
         pose.translate(0, -1.0, 0);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
         root.render(pose, vc, light, OverlayTexture.NO_OVERLAY, k, k, k, 1);
-        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(new ResourceLocation(tex.getNamespace(), tex.getPath().replace(".png", "_glow.png"))));
+        VertexConsumer glow = buffers.getBuffer(glow(tex));
         root.render(pose, glow, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

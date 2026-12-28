@@ -422,6 +422,8 @@ DIRECTION = {
                           'a weak, wobbly, grateful thank-you.' % STAR),
     'awed': ('animated', NATURAL + 'You are %s, seeing the most magnificent sight of your life: breathless awe on the first words, a '
                          'long pause, then rich, grand approval on the last word.' % STAR),
+    'overdead': ('animated', NATURAL + 'You are %s, the last guardian, standing over somebody brave whom you have just killed. Low, quiet and solemn, with respect and a little sorrow; '
+                 'unhurried, never sleepy, every word clear, the voice settling DOWN at the end of each sentence. No shouting, no laugh.' % STAR),
     'resolute': ('animated', 'You are %s, and you have made up your mind. Cold, controlled and matter-of-fact: low, level and steady, '
                              'unhurried, every word deliberate and given the same quiet weight, a decision already taken and simply '
                              'stated. No theatrics, no rising drama, no shouting, no anger in the voice: certainty.' % STAR),
@@ -691,6 +693,39 @@ LINES = {
     'lowhp1':    ("Do not die yet! The crowd paid for the WHOLE show!", 'sly'),
     'kill0':     ("Another one for the GRILL!", 'shout'),
     'kill1':     ("Rest in PEACE... and in SALSA.", 'salsa'),
+    # what he says over somebody he has killed, by phase (PaponBossEntity.KILLS; 2026-12-28)
+    'kill_p1_0': ("Order UP! One fool, extra crispy!", 'shout'),
+    'kill_p1_1': ("That is what FRAUD gets you.", 'angry'),
+    'kill_p1_2': ("Gerbin! Clean-up, in front of the truck!", 'shout'),
+    'kill_p1_3': ("No coupon, no tacos, no PULSE.", 'smug'),
+    'kill_p1_4': ("Kitchen is CLOSED, amigo.", 'smug'),
+    'kill_p1_5': ("You should have TIPPED.", 'sly'),
+    'kill_p1_6': ("And I did that DRUNK!", 'smug'),
+    'kill_p1_7': ("NEXT in line, please!", 'warm'),
+    'kill_p2_0': ("And the crowd... goes... WILD!", 'shout'),
+    'kill_p2_1': ("Somebody sweep that off my SAND!", 'smug'),
+    'kill_p2_2': ("Maestro! Something SAD for our guest.", 'sly'),
+    'kill_p2_3': ("Thank you, thank you! I am here ALL night!", 'warm'),
+    'kill_p2_4': ("Hmph. Needed more SALT.", 'smug'),
+    'kill_p2_5': ("You were only the APPETIZER.", 'sly'),
+    'kill_p2_6': ("MASHED! The classics never fail.", 'warm'),
+    'kill_p2_7': ("Do not boo them. They did their... best.", 'sly'),
+    'kill_p3_0': ("You looked at the sun. The sun looked BACK.", 'smug'),
+    'kill_p3_1': ("Even the sun goes down. You went FASTER.", 'sly'),
+    'kill_p3_2': ("THAT is my style. Learn it in the next life.", 'smug'),
+    'kill_p3_3': ("Kneel to a god, or lie down. It is the same.", 'smug'),
+    'kill_p3_4': ("Out of tune. Out of TIME.", 'sly'),
+    'kill_p3_5': ("I had not even started the second VERSE.", 'smug'),
+    'kill_p3_6': ("Ashes. That is all there was to you.", 'angry'),
+    'kill_p3_7': ("You danced with a god. Be PROUD.", 'warm'),
+    'kill_p4_0': ("Rest now. The dead keep good company.", 'overdead'),
+    'kill_p4_1': ("You are not the one. Not yet.", 'overdead'),
+    'kill_p4_2': ("The throne stays empty.", 'overdead'),
+    'kill_p4_3': ("Another candle goes out.", 'overdead'),
+    'kill_p4_4': ("La luna saw it all. She looked away.", 'overdead'),
+    'kill_p4_5': ("I will lay marigolds for you.", 'overdead'),
+    'kill_p4_6': ("Get up, champion. The world is still waiting.", 'overdead'),
+    'kill_p4_7': ("Do not be ashamed. Few have come this far.", 'overdead'),
     'totem':     ("A TOTEM?! CHEATER!!!", 'angry'),
     'high0':     ("Get DOWN from there!", 'angry'),
     'high1':     ("You think you can fly? I INVENTED flying!", 'smug'),
@@ -994,6 +1029,9 @@ ALSO = {'p4_honor.1': ["It has been an honor... every single night.", "It has be
         'death_amigo': ["Amigo...", "My amigo."],
         'finale_told.0': ["Seeee?"], 'finale_told.1': ["I TOLD you."],
         'finale_entrance.2': ["an ENTRAAANCE!!"], 'finale_entrance.1': ["Nnngh! I'm... making..."], 'finale_getup.1': ["Get UP here.", "Get... UP... here!"], 'finale_ann_melvin.2': ["MELVIN!!", "Meeelvin!"]}
+# (his kill lines: the same words without the capitals, which the clone now and then spells out or barks)
+ALSO.update({k: [' '.join(w.capitalize() if w[:1].isupper() and (i == 0 or b[-1:] in '.!?') else w.lower() if w.isupper() and len(w) > 1 else w for i, (b, w) in enumerate(zip([''] + t.split(), t.split())))]
+             for k, (t, _) in LINES.items() if k.startswith('kill_p')})
 # (2026-12-22, the user: "it sounds like a question rather than a statement") statements: a take whose pitch climbs at its end never wins
 # (`ending`: the built ones ended 7 to 12 semitones over the line's middle, because the pick likes a wide range)
 FALLS = {'death_begun', 'death_begun.0', 'death_begun.1', 'landed3', 'kill1', 'death_notyet.0', 'death_notyet.1', 'death_notyet.2', 'death_one', 'death_amigo', 'death_itsyou.0', 'death_itsyou.1', 'death_warrior.0', 'death_warrior.1', 'death_guardian.0', 'death_suits.1', 'finale_greet1.0', 'finale_entrance.2', 'finale_closeit', 'finale_nono', 'finale_autograph', 'finale_told.1', 'finale_finalboss.0', 'finale_finalboss.1', 'finale_notable', 'finale_getup.0', 'finale_getup.1', 'finale_ann_melvin.0', 'finale_ann_melvin.1', 'finale_ann_melvin.2'}
@@ -1005,14 +1043,15 @@ def script(line):
 
 
 FRESH |= {k for k in LINES if k.startswith('p4_')}
-FRESH |= {'landed3', 'kite0', 'kill1'}
+FRESH |= {'landed3', 'kite0', 'kill1'} | {k for k in LINES if k.startswith('kill_p')}
+FALLS |= {k for k in LINES if k.startswith('kill_p')}
 FRESH |= {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | set(PART)
 
 # (2026-12-17, the user: "some cut off") The clone stops generating inside the last syllable of most takes, and the zero padding
 # after it fools clipped(). As in GroidCinematics tools/gen_voice.py: these lines are spoken with PAD after them and cut (cut_pad)
 # in the first silence after Whisper's end of their own last word; a take with no such silence is marked clipped.
 PAD = ' Hmm.'
-PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken', 'weak', 'landed3', 'kite0', 'kill1'} | set(PART)
+PADDED = {k for k in LINES if k.startswith(('finale_', 'truck_', 'tequila_', 'tale_', 'last_', 'death_', 'open_', 'soul_'))} | {'qte_broken', 'weak', 'landed3', 'kite0', 'kill1'} | {k for k in LINES if k.startswith('kill_p')} | set(PART)
 # how far each is acted up from its take (tools/voice_act.py): his own intonation pulled wider, higher, faster, shaking.
 # (2026-12-17, the user: the finale's lines "ghostly", "pitched up too high and dont sound like him") Not on the finale any more:
 # the vocoder's shifts were what made him sound processed; the feeling comes from the takes (more of them, both references).
@@ -1505,7 +1544,7 @@ def pick(line, info):
     """The most expressive take that says the line (Whisper), sounds like him and is not cut off."""
     if line in PICKED and PICKED[line] < len(info['takes']):
         return PICKED[line], (0,)
-    if line.startswith('finale_') or line in PART:
+    if line.startswith(('finale_', 'kill_p')) or line in PART:
         return pick_finale(line, info)
     text, mood = LINES[line]
     loud = '!' in text
@@ -2018,9 +2057,12 @@ def beats(lengths):
     # nothing; the singer (go.turn + 14); then he says it, and all of them under it (go.all, on "WAITING")
     b['go.turn'], b['go.line'] = 4, 34
     b['go.all'], b['go.go'] = b['go.line'] + 32, b['go.line'] + 51
-    b['go.end'] = b['go.go'] + 34
+    # (2026-12-28, the user: "the mariachi need to gather themselves quickly and the maestro needs to put on his glasses quickly before they play") his face on the word;
+    # all of them at once, hats, collars, instruments (go.scramble); and the maestro, his glasses out and on (go.shades); then the first note
+    b['go.scramble'], b['go.shades'] = b['go.go'] + 15, b['go.go'] + 42
+    b['go.end'] = b['go.go'] + 72
     b['dance.drop'] = int(round(pickup * 20))
-    b['dance.line'] = b['dance.drop'] + 66              # (the whole bowl and the name of his song, long enough to read: client/TitleCard)
+    b['dance.line'] = b['dance.drop'] + 122             # (the whole bowl and the name of his song, long enough to read: client/TitleCard; 2026-12-28, the user: "on screen too short", it was 66)
     b['dance.end'] = b['dance.line'] + L('dance') + 16
     # ---- phase four: the Final Guardian's awakening, every beat from his lines (PaponBossEntity.tickP4*, client/Cinematic,
     # client/MuertosSky, gen_boss_anims b_p4_*). (2026-10-04, retaken: the user found scenes too fast to carry what they mean, so
@@ -2128,7 +2170,7 @@ def beats(lengths):
     b['p4.back'] = b['p4.kneel'] + 70
     b['p4.wings'] = b['p4.back'] + 34
     b['p4.title'] = b['p4.wings'] + 26
-    b['p4.rises'] = b['p4.back'] + 128
+    b['p4.rises'] = b['p4.back'] + 182                  # (his back and the name over it: client/TitleCard, WINGS before p4.wings to here)
     b['p4.smirk6'] = b['p4.rises'] + 64
     b['p4.halfbaked_end'] = b['p4.smirk6'] + 66
     # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76). (2026-12-24, the user: "it's too sudden ... he shoots the moon, it opens its skull mouth and then the
@@ -2344,7 +2386,7 @@ def joined(line, meta):
 
 
 # a direction written for one line only, and the face he says it with (client/BossFace.MOODS)
-FACES = {'itbegan': 'begun', 'encore': 'sly', 'wherego': 'angry', 'salsa': 'smug'}
+FACES = {'itbegan': 'begun', 'encore': 'sly', 'wherego': 'angry', 'salsa': 'smug', 'overdead': 'cold'}
 
 
 def build(meta, only=None):

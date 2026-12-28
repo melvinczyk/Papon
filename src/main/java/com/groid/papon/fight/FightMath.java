@@ -65,4 +65,7 @@ public final class FightMath {
 
         public double level() { return level; }
     }
+
+    /** A blow of his with {@code by} taken off it; a small one keeps 1 of what it was (it is still a hit). */
+    public static double eased(double blow, double by) { return Math.max(blow - by, Math.min(blow, 1)); }
 }

@@ -62,7 +62,7 @@ public class MariachiRenderer extends GeoEntityRenderer<MariachiEntity> {
 
     @Override
     public void renderCubesOfBone(PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
-        super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+        if (!Boxes.draw(pose, bone, buffer, light, overlay, r, g, b, a)) super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
         if (bone.isHidden()) return;
         if (red) Wounds.draw(pose, "red", bone.getName(), buffer, light, overlay, r, g, b, a);
         if (weeps && bone.getName().equals("body")) Wounds.tears(pose, cried, tearful, buffer, light, overlay, r, g, b, a);

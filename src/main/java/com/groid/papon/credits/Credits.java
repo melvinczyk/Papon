@@ -11,8 +11,8 @@ public final class Credits {
     private Credits() {}
 
     public static final String KEY = "papon_credits";
-    /** The card on the black: in, out. */
-    public static final int CARD = 16, CARD_END = 138;
+    /** The card on the black: in, out; and how slowly it comes up (2026-12-28, the user: "instant and not long enough". It begins once his house is down: that hitch was the middle of the fade). */
+    public static final int CARD = 30, CARD_END = 138, CARD_IN = 64;
     /** The first picture, how long each has, how many share the screen with one player, how long one takes to become the next. */
     public static final int PICTURES = 150, EACH = 73, PER_PLAYER = 4, CROSS = 18;
     /** The last picture, alone, begins to go; black; the end. */

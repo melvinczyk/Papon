@@ -1044,6 +1044,67 @@ def catch():
     return a
 
 
+def scramble(kind):
+    """1.9 s, held (BandState.SCRAMBLE; everybody but the singer). "GO!!!": off the ground with it, into the man beside him and back; the hat clapped straight on his head, a tug at his jacket; and up
+    straight, as if he had never been anything else. His left hand keeps what he plays (client/BandHands), the right does the rest."""
+    L, g = 1.9, 1 if kind in ('guitar', 'trumpet') else -1
+    a = state(M('scramble_' + kind, L, 'hold'), True, True)
+    rest = {'guitar': GUITAR_R, 'violin': [-20, -20, 6], 'trumpet': [-30, -20, 6], 'coro': [-30, -10, 10]}[kind]
+    left = {'guitar': GUITAR_L, 'violin': [-40, 10, -16], 'trumpet': [-30, 20, -6], 'coro': CORO['down']['rot']}[kind]
+    a.pos('root', [(0, [0, 0, 0]), (.1, [0, 2.2, .6], 'easeOutQuad'), (.22, [0, 0, .6], 'easeInQuad'), (.36, [2.6 * g, .7, .3], 'easeOutQuad'), (.46, [3.0 * g, 0, 0]), (.6, [-1.6 * g, .7, 0], 'easeInOutSine'), (.72, [-1.8 * g, 0, 0]), (.86, [0, .5, 0]),
+                   (.96, [0, 0, 0]), (1.32, [0, 0, 0]), (1.42, [0, .9, 0], 'easeOutQuad'), (1.52, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (.22, [0, 0, 0]), (.4, [0, -26 * g, 0], 'easeOutQuad'), (.66, [0, 22 * g, 0], 'easeInOutSine'), (.92, [0, 0, 0], 'easeInOutSine'), (L, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [6, 0, 0]), (.1, [-13, 0, 0], 'easeOutQuad'), (.36, [7, 0, -7 * g]), (.6, [7, 0, 7 * g]), (.92, [9, 0, 0], 'easeInOutSine'), (1.3, [11, 0, 0]), (1.46, [-6, 0, 0], 'easeOutQuad'), (1.65, [-2, 0, 0], 'easeInOutSine'), (L, [-2, 0, 0])], 'lin')
+    a.scale('body', [(0, [1, .97, 1]), (.1, [.93, 1.1, .93], 'easeOutQuad'), (.24, [1.05, .94, 1.05]), (.5, [1, 1, 1]), (1.3, [1.03, .95, 1.03], 'easeInOutSine'), (1.46, [.97, 1.05, .97], 'easeOutQuad'), (1.65, [1, 1, 1]), (L, [1, 1, 1])], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.22, [0, 0, 0]), (.34, [-24 * s, 0, 6 * s]), (.46, [22 * s, 0, 0]), (.6, [-22 * s, 0, 0]), (.72, [18 * s, 0, 4 * s]), (.86, [-10 * s, 0, 0]), (.96, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (.13, [0, 5.5, 0], 'easeOutQuad'), (.3, [0, .6, 0], 'easeInQuad'), (.86, [0, .6, 0]), (.96, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('sombrero', [(0, [-3, 0, 5 * g]), (.13, [-12, 0, 8 * g]), (.3, [-6, 0, 15 * g]), (.6, [-6, 0, 17 * g]), (.86, [-4, 0, 12 * g]), (.96, [0, 0, 0], 'easeOutBack'), (L, [0, 0, 0])], 'lin')
+    # (the hat; his jacket; what he plays)
+    hands(a, 'r', [(0, ([-60, -30, 8], 1.1)), (.12, ([-70, 0, 50], 1.1), 'easeOutQuad'), (.55, ([-60, -10, 40], 1.1)), (.86, [-14, 27, -4], 'easeInOutSine'), (.96, [-13, 24.6, -4], 'easeInQuad'), (1.06, [-13, 24.6, -4]),
+                   (1.24, [-6, 8, -11], 'easeInOutSine'), (1.34, [-6, 5.5, -11], 'easeInQuad'), (1.56, (rest, 1.2), 'easeOutQuad'), (L, (rest, 1.2))])
+    a.rot('arm_l', [(0, [-60, 30, -8]), (.12, [-50, 10, -30], 'easeOutQuad'), (.6, [-50, 10, -24]), (1.3, left, 'easeInOutSine'), (L, left)], 'lin')
+    stretch(a, 'arm_l', [(0, 1.1), (L, 1.2)])
+    if kind in ('violin', 'trumpet'):
+        a.rot(kind, [(0, [40 if kind == 'violin' else 50, 0, 0])], 'lin')
+    brows(a, [(0, 1.5, 16), (.12, 1.9, 18, 'easeOutQuad'), (1.0, 1.3, 12), (1.46, .4, 0, 'easeOutQuad'), (L, .2, -4)])
+    mouth(a, [(0, 1.0), (.1, 2.6, 'easeOutQuad'), (.5, 1.4), (.9, 1.8), (1.1, .5), (1.4, .9), (1.6, 0), (L, 0)])
+    a.sound(.05, 'gasp').sound(.94, 'cloth')
+    return a
+
+
+def scramble_singer():
+    """The singer's (BandState.SCRAMBLE), on the scene's beats: off the ground; his hat straight, the requinto hitched up; a hand into his jacket; the glasses flicked open and on (go.shades, close on him),
+    a finger to the bridge of them; and he is somebody else: his chin up, his hand down on the strings for the first note (go.end)."""
+    v = json.load(open(os.path.join(ROOT, 'src/main/resources/assets/papon/voice/boss2.json'), encoding='utf-8'))['beats']
+    t0 = v['go.go'] + 5
+    L, sh = round((v['go.end'] - t0) / 20, 2), (v['go.shades'] - t0) / 20
+    on, up = sh + .5, sh + .72                             # they are on; pushed up
+    a = state(M('scramble_singer', L, 'hold'), True, True, shades=True)
+    a.pos('root', [(0, [0, -.5, 1.4]), (.1, [0, 1.8, .8], 'easeOutQuad'), (.22, [0, 0, .3], 'easeInQuad'), (.5, [0, 0, 0], 'easeInOutSine'), (sh - .3, [0, 0, 0]), (sh - .2, [0, .8, 0], 'easeOutQuad'), (sh - .1, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('root', [(0, [0, 0, 0]), (.3, [0, 0, 0]), (.5, [0, 30, 0], 'easeOutQuad'), (.72, [0, -24, 0], 'easeInOutSine'), (.98, [0, 0, 0], 'easeInOutSine'), (L, [0, 0, 0])], 'lin')
+    a.rot('torso', [(0, [-9, 0, 0]), (.1, [-13, 0, 0], 'easeOutQuad'), (.5, [4, 0, 3]), (.95, [7, 0, -2], 'easeInOutSine'), (sh - .1, [6, 0, 0]), (on - .12, [11, 0, 0], 'easeInOutSine'), (on + .06, [3, 0, 0], 'easeOutQuad'), (up, [-6, 0, 0], 'easeOutQuad'), (L - .3, [-7, 0, 3], 'easeInOutSine'), (L, [-1, 0, 0], 'easeInQuad')], 'lin')
+    a.scale('body', [(0, [1.03, .91, 1.03]), (.1, [.94, 1.09, .94], 'easeOutQuad'), (.26, [1.03, .96, 1.03]), (.5, [1, 1, 1]), (up, [1, 1, 1]), (L - .3, [1.03, 1.04, 1.03], 'easeInOutSine'), (L, [1, 1, 1], 'easeInQuad')], 'lin')
+    for leg, s in (('leg_r', 1), ('leg_l', -1)):
+        a.rot(leg, [(0, [0, 0, 0]), (.4, [0, 0, 0]), (.52, [-16 * s, 0, 0]), (.64, [14 * s, 0, 0]), (.78, [-12 * s, 0, 0]), (.92, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    a.pos('sombrero', [(0, [0, 0, 0]), (.13, [0, 4.5, 0], 'easeOutQuad'), (.3, [0, .5, 0], 'easeInQuad'), (.78, [0, .5, 0]), (.88, [0, 0, 0], 'easeInQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('sombrero', [(0, [-4, 0, 9]), (.13, [-10, 0, 6]), (.3, [-5, 0, 13]), (.78, [-4, 0, 10]), (.88, [0, 0, 0], 'easeOutBack'), (L, [0, 0, 0])], 'lin')
+    strum = REQ['strum']['rot'], REQ['strum']['k']
+    hands(a, 'r', [(0, ([-104, -46, 0], 1.15)), (.12, ([-70, 0, 46], 1.1), 'easeOutQuad'), (.5, ([-60, -6, 34], 1.1)), (.78, [-14, 27, -4], 'easeInOutSine'), (.88, [-13, 24.6, -4], 'easeInQuad'), (1.0, [-13, 24.6, -4]),
+                   (sh - .15, [-4, 8, -10.5], 'easeInOutSine'), (sh + .06, [-4, 8, -10.5]), (sh + .26, [-13, 14, -13], 'easeOutQuad'), (on, [-9.5, 19.5, -11.5], 'easeInOutSine'), (on + .08, [-9.5, 19.5, -11.5]), (up - .08, [-3, 15.5, -13.5], 'easeInOutSine'), (up, [-1.5, 17.5, -11.5], 'easeOutQuad'),
+                   (up + .12, [-1.5, 17.5, -11.5]), (L - .16, ([strum[0][0] - 26, strum[0][1] + 8, strum[0][2]], strum[1]), 'easeInOutSine'), (L, strum, 'easeInQuad')])
+    a.rot('arm_l', [(0, [-104, 46, 0]), (.12, [-60, 10, -34], 'easeOutQuad'), (.95, REQ['low']['rot'], 'easeInOutSine'), (L, REQ['low']['rot'])], 'lin')
+    stretch(a, 'arm_l', [(0, 1.15), (.95, REQ['low']['k']), (L, REQ['low']['k'])])
+    # (out of his jacket in his fist, swung open, and home)
+    a.scale('shades', [(0, HIDDEN), (sh + .08 - EPS, HIDDEN), (sh + .08, [.8, .8, .8]), (sh + .26, SHOWN), (L, SHOWN)], 'lin')
+    a.pos('shades', [(0, [-1, -10, -3]), (sh + .08, [-1, -10, -3]), (sh + .26, [-4, -4.5, -5.5], 'easeOutQuad'), (on, [0, -.6, -.4], 'easeInOutSine'), (up - .08, [0, -.9, -.3]), (up, [0, 0, 0], 'easeOutQuad'), (L, [0, 0, 0])], 'lin')
+    a.rot('shades', [(0, [0, 0, 60]), (sh + .08, [0, 0, 60]), (sh + .26, [20, -20, 24], 'easeOutQuad'), (on, [4, 0, 0], 'easeInOutSine'), (up, [0, 0, 0]), (L, [0, 0, 0])], 'lin')
+    brows(a, [(0, 1.5, 18), (.12, 1.9, 18, 'easeOutQuad'), (sh, 1.4, 14), (on, .8, 6), (up, -.3, -6, 'easeOutQuad'), (L, -.4, -7)])
+    mouth(a, [(0, .8), (.1, 2.6, 'easeOutQuad'), (.5, 1.5), (.8, .8), (1.0, 1.6), (sh, .9), (on, .4), (up, 0), (L - .35, 0), (L - .15, 1.0, 'easeOutQuad'), (L, .4)])
+    a.sound(.05, 'gasp').sound(.86, 'cloth').sound(sh + .06, 'pick').sound(on, 'tie')
+    return a
+
+
 def nervous(name, sgn):
     """2.4 s loop. The requinto is back and the boss has his back to them: nobody knows who goes first. Each
     looks at the man beside him, then the other side, back again (sgn: which way first), a gulp, a shrug of
@@ -1879,7 +1940,7 @@ ALL = [sleep_a, sleep_b, sleep_c, startle, getup, resleep, jacket, hat, shades,
        lambda: grab('guitar'), lambda: grab('violin'), lambda: grab('trumpet'), lambda: grab('coro'),
        lambda: ready('guitar'), lambda: ready('violin'), lambda: ready('trumpet'), lambda: ready('coro'),
        count, lambda: play('guitar'), lambda: play('singer'), lambda: play('violin'), lambda: play('trumpet'),
-       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_still, end_bow, end_caught, end_play, end_bare, end_front, end_tells, lambda: end_cry('a'), lambda: end_cry('b'), lambda: end_cry('c'), catch,
+       lambda: play('coro'), bow, whacked, jacket_slow, hat_slow, lamp_walk, lamp_switch, scared, robbed, awed, give, quake, end_run, end_stop, end_hold, end_still, end_bow, end_caught, end_play, end_bare, end_front, end_tells, lambda: end_cry('a'), lambda: end_cry('b'), lambda: end_cry('c'), catch, scramble_singer, lambda: scramble('guitar'), lambda: scramble('violin'), lambda: scramble('trumpet'), lambda: scramble('coro'),
        lambda: nervous('nervous_a', 1), lambda: nervous('nervous_b', -1),
        lambda: dread('dread_a', 1), lambda: dread('dread_b', -1), lambda: taken('taken_a', 1), lambda: taken('taken_b', -1),
        jaw_drop, agape, lambda: shocked('shocked_a', False), lambda: shocked('shocked_b', True),

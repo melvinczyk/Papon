@@ -110,7 +110,7 @@ public final class TaleFx {
 
     /** All of it, about the camera (in the bowl's blocks). */
     static void draw(Frame f, Matrix4f m, Vec3 cam) {
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(Minecraft.getInstance().renderBuffers().bufferSource());
         for (Thing k : f.things) thing(k, m, buffers, cam);
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());
         FightLight.draw(m, light, f.quads, f.glows, cam);

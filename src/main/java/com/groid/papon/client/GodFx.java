@@ -212,7 +212,7 @@ public final class GodFx {
         Frame f = at(b.getBossState(), b.ticksInState() + event.getPartialTick());
         Vec3 bowl = Cinematic.arenaMiddle(b), cam = event.getCamera().getPosition().subtract(bowl);
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(Minecraft.getInstance().renderBuffers().bufferSource());
         for (Prop p : f.props) prop(p, pose, buffers, cam, b.level(), bowl);
         Matrix4f m = pose.last().pose();
         VertexConsumer light = buffers.getBuffer(PaponRenderTypes.glow());

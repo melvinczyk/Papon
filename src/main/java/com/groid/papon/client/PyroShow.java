@@ -323,7 +323,7 @@ public final class PyroShow {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || columns.isEmpty() && gerbs.isEmpty() && comets.isEmpty()) return;
         double now = mc.level.getGameTime() + partial;
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.groid.papon.finale.client.Quick.Source.fight(mc.renderBuffers().bufferSource());
         VertexConsumer vc = buffers.getBuffer(PaponRenderTypes.glow());
         // positions relative to the camera (floats far from the origin would shake)
         Matrix4f m = pose.last().pose();

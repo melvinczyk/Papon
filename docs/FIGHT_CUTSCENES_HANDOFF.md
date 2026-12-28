@@ -1,5 +1,7 @@
 # Handoff: the boss fight's cutscenes, his death and the credits
 
+**2026-12-28, the user: the player is shown in his cutscenes** ("hes talking to no one, like in phase 2 and 3"). This overrides every "no player model" below for scenes 2b to 6: `boss/Audience` stands you on `AuraScene.YOU` in each shot with room for you; `tools/fight_draw.sh` draws you too, so look at the sheets when a camera is moved.
+
 **Read this first, then the script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md`.** Merged into `main` 2026-12-25; start a new `claude/*` branch from it.
 **Keep this file current: whoever changes, decides or finishes something here updates it in the same commit** (the user's own request, 2026-12-23).
 
@@ -267,6 +269,8 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 - **Why they were flat, everywhere, always**: a raised arm's turn "outward" goes inward once the arm is past the shoulder, so every arm ever raised in the stands was inside its owner's head (`ColiseumCrowdRenderer.out`, for every mood and scene).
 - **Their arms are never stretched** (the user, on arms pulled out over their heads: "awful, do not stretch them at all"). A cheer is the hop, the sway, the turns and what is in their hands. The one exception is the girl of scene 3 reaching for the rose, approved as she is (`AuraCrowd.hands`).
 
+**After "GO!!!" (2026-12-28, the user: "the mariachi need to gather themselves quickly and the maestro needs to put on his glasses quickly before they play").** They no longer snap from shaking to ready: `BandState.SCRAMBLE`, all thirteen at once (hats, jackets, instruments; panel 457), then close on the maestro, his glasses out of his jacket and on (458, `go.shades`), and the first note. `P3_GO` is 157 ticks. `P3_DANCE` holds the bowl for the whole of the title card, with a second shot of him from the sand.
+
 **He turns on the band** (the user: "the mariachi singer should be scared and have the camera on them because Papon is mad at them and theyre all scared"). `P3_GO`, 119 ticks: he turns round and says nothing (`go.turn` 4); the singer, close, a second and a half (`BandState.QUAKE`, clip `quake`: off the ground, his hat after him and down crooked, shaking, a gulp, a look at the others, back up); "What are you" on his face (`go.line` 34); "WAITING for?!" over all thirteen of them down behind their arms (`go.all` 66, `MariachiEntity.quail`); "GO!!!" (`go.go` 85). The line is the one take it always was.
 
 **Under his song** (the user: "the wind is too loud and the sfx when he is playing the song"): `GodCues` from the lights going out to his fist is a third of what it was or less. Nothing in there is louder than the strings.
@@ -397,6 +401,17 @@ The user: "when they open their mouth it's really weird and looks glitched", "th
 - **They tuned up when he walked to them**: the cues of the `grab_*`/`gather_*` clips. `MariachiEntity.TUNING` is silent once they are the dead.
 - **The muchachas were never drawn**: `Cinematic.inTruckShot` is a list of who may be in the picture of a scene on a timeline, and they were not on it. Anybody new in scenes 3 to 6 goes on it (7: `atEnd`, 8: `openCast`). The simulator does not ask it.
 - `[check]` now fails on a line of `GuardianBand.SAID` never heard and on muchachas never drawn. `-Pautoshot=scene:guardian:5:P4_TOBAND` starts at a state: quick, for chasing one bug, not how the fight gets there.
+
+## What only the game showed (2026-12-27, the bug hunt)
+- **Several farewell songs at once** (a slow game): the client's clock of a state steps back when the server lags, and `DeathFx` began Amor Eterno again each time. It begins once a death.
+- **Two ghosts at the window** in scene 8: the vendor hides while his ghost opens the truck, but the game sets a mob's visibility again from its potions on its first tick (`updateInvisibilityStatus`). `TacoVendorEntity` overrides it.
+- **A petal over the whole picture** in P4_BOW: marigolds nearer than about 2.5 blocks to the lens are not drawn (`GuardianFx.inTheEye`).
+- **The "Feeling... weak?" camera stood in the truck's wall** and was pushed onto the roof: nearer and wider now. WEAK is in the simulator's truck scene too.
+- **What the fight left in the air could hurt whoever watched him die**: `Fight.onAttackAtHisEnd`.
+- **His death did not go straight into the credits** (2026-12-28, the user: "we glitch out at the black screen and see Papon:xxx at the very top"): his boss bar came back when the scene's camera let go, text and items stand nearer than the black that was drawn over them, and the black ran out while the server took 72,000 blocks down before it began the credits. Now: the bar is off for good (`startEnd`), `ScreenFade` is drawn over everything, holds until the credits take it off, covers the loading screens and goes by its own clock (a new world's begins at nought), and the credits begin before the bowl is taken down (`tickDeath`).
+- **The credits' song sometimes never began**: the engine's first tick of a scene can be its second, and a cue `.at(0, ...)` is then never given. Theirs goes by the first tick there is. The engine still does it (Groid World has 33 files with `.at(0`).
+- **See the end quickly**: `/papon ending [seconds]` in any game (8 by default: that long before the black, his song from where it would be, then the credits, the finale, the truck if one is near; hold the skip key to go through a scene). `-Pautoshot=play:end` does it by itself, short cuts included, about a minute, with a picture every third tick of every join and all the music in the log.
+- `-Pautoshot=scene:...` leaves the credits and the finale out on purpose (`tickDeath`, `tour`). To see the ending in its order: `-Pautoshot=play:death`.
 
 ## What only the game showed (2026-12-25, his death filmed there)
 The simulator never asks any of these; every scene still to be filmed can have them.

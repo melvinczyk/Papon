@@ -257,7 +257,11 @@ public final class OfrendaScript {
                 // ---- the black, the card, the set
                 .hud(OfrendaScript::hud)
                 .render(OfrendaScript::render)
-                .onEnd((c, t) -> uncast());
+                .onEnd((c, t) -> {
+                    uncast();
+                    // (home through a loading screen: none of it is seen, nor of the field before the truck's own black)
+                    com.groid.papon.client.ScreenFade.hold(30, 10);
+                });
     }
 
     /**

@@ -15,7 +15,7 @@ import java.util.List;
 public final class AuraScene {
     private AuraScene() {}
 
-    /** His mark, and where he takes you to be: he looks there, nobody is drawn there (the camera stands in for you). */
+    /** His mark, and where he takes you to be: he looks there, and there you are, in the shots that have room for you (boss/Audience). */
     public static final Vec3 HIM = Vec3.ZERO, YOU = new Vec3(1.3, 0, 4.6);
     /** The front row between two aisles, across from the band: nobody misses this seat (Coliseum.seats). */
     public static final double ROW = 5.9;

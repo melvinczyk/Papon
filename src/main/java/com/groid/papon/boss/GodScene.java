@@ -27,6 +27,9 @@ public final class GodScene {
         };
     }
 
+    /** How long after "GO!!!" this one has heard it (the singer on the clip's own beats). */
+    public static int scramble(BandRole r) { return r.singer() ? 5 : 3 + r.ordinal() * 5 % 9; }
+
     private static final BossState[] ORDER = {BossState.P3_RETURN, BossState.P3_BLACKOUT, BossState.P3_SERENADE, BossState.P3_ASCEND, BossState.P3_VERDICT, BossState.P3_TOSS, BossState.P3_TO_CAR, BossState.P3_CRUSH, BossState.P3_SHOWCAR, BossState.P3_GO};
     private static final String[] OF = {"quiet", "gold", "serenade", "ascend", "verdict", "toss", "car", "crush", "showcar", "go"};
 

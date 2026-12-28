@@ -12,6 +12,8 @@ import net.minecraftforge.fml.common.Mod;
 /** A fade to black and back over everything, HUD included (PaponNetwork.Fade: brought back to the Taco Truck). */
 @Mod.EventBusSubscriber(modid = PaponMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ScreenFade {
+    /** Its own clock: a world just come into begins at nought, and the black was off for its loading screen. */
+    private static long ticks = 1000;
     private static long start = -1;
     private static int in, hold, out;
 
@@ -28,17 +30,33 @@ public final class ScreenFade {
         silent = quiet;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        start = mc.level.getGameTime();
+        // (black already: it stays so)
+        boolean dark = alpha(0F) >= 1;
         in = Math.max(1, fadeIn);
+        start = ticks - (dark ? in : 0);
         hold = black;
         out = Math.max(1, fadeOut);
     }
 
+    /** A black picture has just been let go of, and the server's own black is a moment behind it: none of the world between the two. */
+    public static void hold(int black, int fadeOut) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || start >= 0) return;
+        silent = false;
+        in = 1;
+        hold = black;
+        out = fadeOut;
+        start = ticks - 1;
+    }
+
+    /** Whatever was waited for in the dark is on the screen now (the credits, over a black of their own). */
+    public static void clear() { start = -1; }
+
     /** How black the screen is right now, 0..1. */
     private static float alpha(float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (start < 0 || mc.level == null) return 0;
-        float t = mc.level.getGameTime() - start + partial;
+        if (start < 0) return 0;
+        float t = ticks - start + partial;
         if (t < 0) return 0;
         if (t < in) return t / in;
         if (t < in + hold) return 1;
@@ -65,6 +83,8 @@ public final class ScreenFade {
     @SubscribeEvent
     public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        if (Minecraft.getInstance().level == null && Minecraft.getInstance().getConnection() == null) start = -1;          // (left the game)
+        if (!Minecraft.getInstance().isPaused()) ticks++;
         if (silent && start >= 0) {
             gain(1F - alpha(0F));
             muted = true;
@@ -74,12 +94,27 @@ public final class ScreenFade {
         }
     }
 
+    /** "Joining world", "Loading terrain": on the way to the finale's world and back they flashed up in the middle of the black. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderScreen(net.minecraftforge.client.event.ScreenEvent.Render.Post event) {
+        var s = event.getScreen();
+        if (!(s instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || s instanceof net.minecraft.client.gui.screens.ProgressScreen || s instanceof net.minecraft.client.gui.screens.GenericDirtMessageScreen)) return;
+        if (alpha(event.getPartialTick()) > 0) black(event.getGuiGraphics(), 1);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderGui(RenderGuiEvent.Post event) {
         float a = alpha(event.getPartialTick());
         if (a <= 0) return;
-        GuiGraphics g = event.getGuiGraphics();
+        black(event.getGuiGraphics(), a);
+    }
+
+    private static void black(GuiGraphics g, float a) {
         int argb = ((int) (a * 255) & 0xFF) << 24;
+        // (over everything: the boss bar's name, the chat and the hotbar's items stand nearer than nought, and showed through the black)
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 900);
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), argb);
+        g.pose().popPose();
     }
 }

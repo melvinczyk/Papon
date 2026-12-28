@@ -157,6 +157,8 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         if (event.getNewTarget() instanceof WanderingPaponEntity || event.getNewTarget() instanceof TacoNpc) { event.setCanceled(true); }
+        // ...nor Chef Papon: only players can hurt him, so nothing else goes for him (2026-12-28: Helvar's army did)
+        else if (event.getNewTarget() instanceof com.groid.papon.boss.PaponBossEntity) event.setCanceled(true);
     }
 
     /** While a scene of his plays nobody watching it can be hurt: what was still in the air when he went down killed the winner in the middle of his death (2026-12-25, seen in the game). */

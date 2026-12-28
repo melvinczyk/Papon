@@ -252,6 +252,13 @@ public class TacoVendorEntity extends TacoNpc {
 
     public boolean isOpening() { return opening || curtain > 0; }
 
+    /** (the game puts everybody's back to what their potions say, on their first tick and at every new one: he stood in the window inside his own ghost, 2026-12-27) */
+    @Override
+    protected void updateInvisibilityStatus() {
+        super.updateInvisibilityStatus();
+        if (opening) setInvisible(true);
+    }
+
     /**
      * Whoever he is waiting for, once they are here (just out of the finale: from wherever they were left; later: come to the window by themselves): the picture goes, all of them
      * are stood at his window in the dark, and it comes back on scene 8 (boss/ShopScene). After it Gerbin owes each of them a pillow.

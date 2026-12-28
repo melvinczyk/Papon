@@ -4,10 +4,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -82,6 +85,11 @@ public final class Terrain {
         return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER);
     }
 
+    /** Open, flat country, where a Taco Truck stands: plains, savannas and the like (data/papon/tags/worldgen/biome/taco_truck.json). */
+    public static final TagKey<Biome> FLAT = TagKey.create(Registries.BIOME, new ResourceLocation("papon", "taco_truck"));
+
+    public static boolean isFlatBiome(Holder<Biome> biome) { return biome.is(FLAT); }
+
     /** Wet, or a beach: nowhere for a Taco Truck. */
     public static boolean isShoreBiome(Holder<Biome> biome) {
         return isWetBiome(biome) || biome.is(BiomeTags.IS_BEACH);
@@ -103,16 +111,31 @@ public final class Terrain {
         return true;
     }
 
-    /** Nearest flat, dry, open-sky spot to (x, z) that is also inland; null if none within radius. */
+    /** Nearest flat, dry, open-sky spot to (x, z) that is also inland, on level ground all round if there is any; null if none within radius. */
     @Nullable
     public static BlockPos findInlandSpotNear(Level level, int x, int z, int radius) {
+        BlockPos open = findInlandSpotNear(level, x, z, radius, true);
+        return open != null ? open : findInlandSpotNear(level, x, z, radius, false);
+    }
+
+    /** The ground within 16 blocks of {@code s} is no more than 4 higher or lower (what is not loaded is not asked). */
+    private static boolean isOpen(Level level, BlockPos s) {
+        for (int dx = -16; dx <= 16; dx += 8) for (int dz = -16; dz <= 16; dz += 8) {
+            BlockPos n = surfaceAt(level, s.getX() + dx, s.getZ() + dz);
+            if (n != null && Math.abs(n.getY() - s.getY()) > 4) return false;
+        }
+        return true;
+    }
+
+    @Nullable
+    private static BlockPos findInlandSpotNear(Level level, int x, int z, int radius, boolean open) {
         for (int r = 0; r <= radius; r += 2) {
             for (int dx = -r; dx <= r; dx += 2) {
                 for (int dz = -r; dz <= r; dz += 2) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     BlockPos s = surfaceAt(level, x + dx, z + dz);
                     if (s == null || !isDryStandable(level, s) || isUnderground(level, s)) continue;
-                    if (!isFlat(level, s, 1) || !isInland(level, s, INLAND_RADIUS)) continue;
+                    if (!isFlat(level, s, 1) || open && !isOpen(level, s) || !isInland(level, s, INLAND_RADIUS)) continue;
                     return s;
                 }
             }

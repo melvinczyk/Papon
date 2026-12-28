@@ -105,7 +105,7 @@ final class BandHands {
         boolean has = thing.getScaleX() > 0.5F && !(role.singer() && m.robbed());
         Hold hold = hold(s);
         CoreGeoBone brim = bones.apply("sombrero");
-        boolean hat = brim != null && brim.getScaleX() > 0.5F && Math.abs(brim.getPosX()) + Math.abs(brim.getPosY()) + Math.abs(brim.getPosZ()) < 1.5F && s != BandState.TIP && s != BandState.GATHER && s != BandState.HUG;
+        boolean hat = brim != null && brim.getScaleX() > 0.5F && Math.abs(brim.getPosX()) + Math.abs(brim.getPosY()) + Math.abs(brim.getPosZ()) < 1.5F && s != BandState.TIP && s != BandState.GATHER && s != BandState.HUG && s != BandState.SCRAMBLE;
         float breath = (float) Math.sin(now * 0.11 + m.getId() * 1.7);
         Vector3f[] want = {null, null};                                         // (his torso's space)
         Place at = null, bow = null;

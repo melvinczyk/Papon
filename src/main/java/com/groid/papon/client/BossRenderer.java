@@ -370,7 +370,7 @@ public class BossRenderer extends GeoEntityRenderer<PaponBossEntity> {
             b *= dim;
         }
         if (animatable == null || !animatable.getBossState().theEnd()) {
-            super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+            if (!Boxes.draw(pose, bone, buffer, light, overlay, r, g, b, a)) super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
             return;
         }
         // (his death: the hand is gone off the end of that arm, its last box; and what else it did to him)

@@ -50,4 +50,9 @@ public class WanderingPaponRenderer extends GeoEntityRenderer<WanderingPaponEnti
         if (waits) return;
         SpeechBubble.render(entity, entity.getSpeech(), 0.45F, pose, buffers, light, entityRenderDispatcher);
     }
+
+    @Override
+    public void renderCubesOfBone(com.mojang.blaze3d.vertex.PoseStack pose, software.bernie.geckolib.cache.object.GeoBone bone, com.mojang.blaze3d.vertex.VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
+        if (!com.groid.papon.client.Boxes.draw(pose, bone, buffer, light, overlay, r, g, b, a)) super.renderCubesOfBone(pose, bone, buffer, light, overlay, r, g, b, a);
+    }
 }

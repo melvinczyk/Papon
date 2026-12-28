@@ -222,6 +222,7 @@ public final class Cinematic {
 
     @Nullable
     private static Shot findShot(Minecraft mc) {
+        audience = null;
         Vec3 me = mc.player.position();
         PaponBossEntity boss = mc.level.getEntitiesOfClass(PaponBossEntity.class, new AABB(me, me).inflate(BOSS_RANGE),
                         b -> b.inColiseum() || b.distanceToSqr(me) < RANGE * RANGE).stream()
@@ -508,7 +509,8 @@ public final class Cinematic {
             }
             // the aura scene is his: nobody in it but him and the band (the user: not the player, from here to the death scene)
             // (and the muchachas, in scene 6: left off this list they were there, with their shadows, and never drawn; the simulator does not ask it)
-            if (e instanceof net.minecraft.world.entity.player.Player) return false;
+            // (2026-12-28, the user again: "hes talking to no one". You are, where there is room for you: boss/Audience)
+            if (e instanceof net.minecraft.world.entity.player.Player) return e == Minecraft.getInstance().player && audience != null;
             return e instanceof PaponBossEntity || e instanceof com.groid.papon.boss.MariachiEntity || e instanceof com.groid.papon.boss.SalsaDancerEntity || truckShot >= 80 && e instanceof com.groid.papon.vehicle.CaravanEntity || !(e instanceof net.minecraft.world.entity.LivingEntity);
         }
         if (e instanceof PaponBossEntity) return truckShot != 12 && truckShot != 29;
@@ -521,7 +523,8 @@ public final class Cinematic {
     /** Where your body is drawn at the truck, however many of you there are and wherever you really stand; null anywhere else. */
     /** Where you are and how you hold yourself in the last scene, if you can be seen in it now (client/EndPose draws it). */
     @Nullable
-    static DeathScene.You you() {
+    public static DeathScene.You you() {
+        if (audience != null) return audience;
         if (!atEnd() && !atShop() || !(subject instanceof PaponBossEntity b)) return null;
         float t = b.ticksInState() + Minecraft.getInstance().getPartialTick();
         if (atShop()) return com.groid.papon.boss.ShopScene.you(t);
@@ -540,11 +543,44 @@ public final class Cinematic {
     private static boolean standsDrawn(Vec3 bowl) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.level == null || mc.levelRenderer == null) return true;
+        asking = true;
+        try {
         for (int i = 0; i < 12; i++) {
             Vec3 p = bowl.add(way(i * 30, i % 2 == 0 ? 25 : 32)).add(0, i % 2 == 0 ? 6 : 13, 0);
             if (!mc.levelRenderer.isChunkCompiled(net.minecraft.core.BlockPos.containing(p))) return false;
         }
         return true;
+        } finally {
+            asking = false;
+        }
+    }
+
+    /** {@link #standsDrawn} wants to know what is really built. */
+    private static boolean asking;
+
+    /** Everybody is drawn, whether or not the ground they stand on is (mixin/LevelRendererMixin). */
+    public static boolean drawsAll() { return active && !asking; }
+
+    /** Where the built ground is kept round while he has the camera: you. */
+    public static double keptX(double x) { return active && Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getX() : x; }
+
+    public static double keptZ(double z) { return active && Minecraft.getInstance().player != null ? Minecraft.getInstance().player.getZ() : z; }
+
+    /** How far out from the middle the stands go. */
+    private static final double HOUSE = 54;
+
+    /**
+     * A shot of the whole bowl from outside it, brought in until all of it is within what this player's game draws, and as much wider: at a render distance of 8 half the house was missing from
+     * it (2026-12-28). From 12 on it is as it was made.
+     */
+    private static Shot within(PaponBossEntity b, @Nullable Shot shot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (shot == null || mc == null || mc.options == null || bowl == null || !b.inColiseum()) return shot;
+        Vec3 eye = shot.eye.subtract(bowl), aim = shot.lookAt.subtract(bowl);
+        double far = Math.max(Math.hypot(eye.x, eye.z), eye.y), reach = mc.options.getEffectiveRenderDistance() * 16 - HOUSE;
+        if (far <= reach || Math.hypot(aim.x, aim.z) > HOUSE + 10) return shot;
+        double k = reach / far;
+        return new Shot(shot.lookAt.add(eye.subtract(aim).scale(k)), shot.lookAt, (float) Math.min(98, 2 * Math.toDegrees(Math.atan(Math.tan(Math.toRadians(shot.fov / 2)) / k))), shot.roll, shot.cut, shot.free);
     }
 
     /** His own eyes, over his own blood (P2_KNEEL): the red at the edge of them is all the way up. */
@@ -552,8 +588,35 @@ public final class Cinematic {
 
     static boolean showsYou() { return you() != null || povActive() || atTruck() && inTruckShot(Minecraft.getInstance().player); }
 
+    /** You, on your mark in the shot that is on, if it has you in it (boss/Audience); and what the last cut decided about that. */
+    @Nullable private static DeathScene.You audience;
+    private static int seatedFor = -1;
+    private static boolean seated;
+
     @Nullable
     private static Shot bossShot(PaponBossEntity b) {
+        Shot shot = within(b, picture(b));
+        audience = null;
+        BossState s = b.getBossState();
+        if (shot == null || qte || duelShot || !com.groid.papon.boss.Audience.on(s, truckShot)) { seatedFor = -1; return shot; }
+        // (the knockdown is wherever the fight was, laid out from him; the rest from the middle of the sand)
+        boolean knocked = s == BossState.P3_KNOCKBACK, field = knocked || com.groid.papon.boss.SaltScene.on(s);
+        if (knocked && b.ticksInState() < VoiceLines.beat("knock.up", 130)) { seatedFor = -1; return shot; }
+        if (field) bowl = b.position();
+        Vec3 m = com.groid.papon.boss.Audience.MARK, f = field ? Vec3.directionFromRotation(0, knocked ? b.yBodyRot : b.getYRot()) : new Vec3(0, 0, 1), at = new Vec3(f.z * m.x + f.x * m.z, 0, f.z * m.z - f.x * m.x);
+        Vec3 him = b.position().subtract(bowl), face = him.add(0, b.getBbHeight() * 0.68, 0);
+        if (seatedFor != truckShot) {
+            seatedFor = truckShot;
+            seated = com.groid.papon.boss.Audience.room(shot.eye.subtract(bowl), at, him, face, pov == b);
+        }
+        // (never with the lens inside you: a shot that goes by you has you in it once it is past)
+        Vec3 lens = shot.eye.subtract(bowl).subtract(at);
+        if (seated && Math.hypot(lens.x, lens.z) > (field ? 2.2 : 1.1)) audience = com.groid.papon.boss.Audience.stand(at, him, face, b.ticksInState());
+        return shot;
+    }
+
+    @Nullable
+    private static Shot picture(PaponBossEntity b) {
         BossState s = b.getBossState();
         int t = b.ticksInState();
         if (s.ordinal() != lastBossState) {
@@ -576,7 +639,8 @@ public final class Cinematic {
             int which = t < 18 ? -2 : -3;
             boolean first = truckShot != which;
             truckShot = which;
-            if (which == -2) return new Shot(b.position().add(f.scale(h * 2.5)).add(right.scale(h * 0.9)).add(0, h * 0.35, 0), b.position().add(0, h * 0.5, 0), 56, -3, first);
+            // (no farther off than this: the truck is behind you, and a camera in its wall was pushed up on its roof, 2026-12-27)
+            if (which == -2) return new Shot(b.position().add(f.scale(h * 1.7)).add(right.scale(h * 0.6)).add(0, h * 0.3, 0), b.position().add(0, h * 0.5, 0), 66, -3, first);
             double k = smooth(Mth.clamp((t - 18) / 70.0, 0, 1));
             return new Shot(b.position().add(f.scale(h * (2.1 - 0.4 * k))).add(right.scale(-h * 0.45)).add(0, h * 0.42, 0), b.position().add(0, h * 0.44, 0), 48, 3, first);
         }
@@ -923,7 +987,8 @@ public final class Cinematic {
                 double k = smooth(Mth.clamp((t - VoiceLines.beat("salt.up", 190) + 8) / 30.0, 0, 1)), in = smooth(Mth.clamp((t - VoiceLines.beat("salt.cold", 204)) / 27.0, 0, 1));
                 yield new Shot(at.apply(new double[]{2.7 - 3.3 * k, 0.5 + 0.85 * k, 3.5 + 0.9 * k - 0.6 * in}), at.apply(new double[]{0.1 - 0.1 * k, 1.05 + 0.33 * k, 0.25 - 0.2 * k}), 46 - 4 * (float) in, 0, cut);
             }
-            case 304 -> new Shot(at.apply(new double[]{1.6, 1.1, 5.4}), at.apply(new double[]{0.1, 1.35, 0}), 48, (float) jolt(t - VoiceLines.beat("salt.rip", 238) - 9, 2, 8), cut);
+            // (over your shoulder: it is you he says it to)
+            case 304 -> new Shot(at.apply(new double[]{0.35, 1.7, 7.5}), at.apply(new double[]{0.25, 1.3, 0}), 42, (float) jolt(t - VoiceLines.beat("salt.rip", 238) - 9, 2, 8), cut);
             case 305 -> new Shot(at.apply(new double[]{-0.75, 1.2, 4.1 - d * 0.014}), at.apply(new double[]{0, 1.36, 0}), 42, 0, cut);
             // a palm to the sky; a snap of the fingers on it
             case 306 -> new Shot(at.apply(new double[]{2.3 - d * 0.008, 1.1, 4.6 - d * 0.012}), at.apply(new double[]{0.1, 1.55, 0.1}), 48, 0, cut);
@@ -1156,7 +1221,7 @@ public final class Cinematic {
             new Up(BossState.P3_CRUSH, null, 0), new Up(BossState.P3_CRUSH, "crush.lift", -4), new Up(BossState.P3_CRUSH, "crush.fold1", -3), new Up(BossState.P3_CRUSH, "crush.palm", -6), new Up(BossState.P3_CRUSH, "crush.fist", 2), new Up(BossState.P3_CRUSH, "crush.flick", -2), new Up(BossState.P3_CRUSH, "crush.hang", 2), new Up(BossState.P3_CRUSH, "crush.open", 6), new Up(BossState.P3_CRUSH, "crush.drop", -1),
             new Up(BossState.P3_SHOWCAR, null, 0), new Up(BossState.P3_SHOWCAR, "showcar.burn", 1), new Up(BossState.P3_SHOWCAR, "showcar.launch", 0), new Up(BossState.P3_SHOWCAR, "showcar.launch", 20), new Up(BossState.P3_SHOWCAR, "showcar.launch", 38), new Up(BossState.P3_SHOWCAR, "showcar.launch", 62), new Up(BossState.P3_SHOWCAR, "showcar.spin", -4), new Up(BossState.P3_SHOWCAR, "showcar.line", -4), new Up(BossState.P3_SHOWCAR, "showcar.glow", -3), new Up(BossState.P3_SHOWCAR, "showcar.glow", 16), new Up(BossState.P3_SHOWCAR, "showcar.smudge", -4),
             new Up(BossState.P3_GO, null, 0), new Up(BossState.P3_GO, "go.turn", 14), new Up(BossState.P3_GO, "go.line", 10), new Up(BossState.P3_GO, "go.all", 0),
-            new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15)};
+            new Up(BossState.P3_GO, "go.go", -3), new Up(BossState.P3_GO, "go.go", 15), new Up(BossState.P3_GO, "go.shades", -1)};
 
     /**
      * Scene 4 (2026-12-24, twice; boss/GodScene has him and his car, by the tick): one hand and they are quiet; his boots; the lights going out round the bowl; the last
@@ -1292,7 +1357,9 @@ public final class Cinematic {
             case 454 -> new Shot(bowl(-1.0 + d * 0.006, 1.05, -5.6 + d * 0.022), bowl(0, 2.05, 0), 44, 0, cut);
             case 455 -> new Shot(bowl(-1.6 + d * 0.03, 3.5, -8.6 - d * 0.04), bowl(0.1, 1.75, -16.2), 58, (float) (Math.sin(t * 2.6) * 0.3), cut);
             case 456 -> new Shot(bowl(-1.9, 0.6, -4.9 - d * 0.05), bowl(0, 2.05, 0), 62 + (float) Math.max(0, 8 - d), (float) (Math.sin(t * 2.3) * 3.4 * Math.max(0, 1 - d / 12)), cut);
-            default -> new Shot(bowl(-1.0, 1.7, -10.6 - d * 0.02), bowl(0, 1.75, -15.4), 50, (float) (Math.sin(t * 2.1) * 2 * Math.max(0, 1 - d / 6)), cut);
+            // all of them at once, into each other; and the maestro, his glasses
+            case 457 -> new Shot(bowl(1.7 - d * 0.03, 3.1, -8.4 - d * 0.03), bowl(0.1, 1.75, -16.2), 56, (float) (Math.sin(t * 2.1) * 2 * Math.max(0, 1 - d / 6)), cut);
+            default -> new Shot(bowl(-0.75, 2.35, -10.9 - 0.4 * smooth(Mth.clamp(d / 26, 0, 1))), bowl(0, 2.3, -15.4), 42, 0, cut);
         };
     }
 
@@ -2275,8 +2342,8 @@ public final class Cinematic {
                     double k = (t - knee) / (double) Math.max(1, up - knee);
                     return new Shot(kneel.add(f.scale(5.2 - 0.8 * k)).add(right.scale(0.9)).add(0, -0.5, 0), kneel, 48, 0, t == knee);
                 }
-                // up, swaying on his feet: from below, his face
-                return new Shot(b.position().add(f.scale(4.0)).add(right.scale(-0.6)).add(0, 0.3, 0), face, 52, (float) Math.sin(t * 0.2) * 3F, t == up);
+                // up, swaying on his feet: over your shoulder, his face (2026-12-28; it was from below, and nobody there)
+                return new Shot(b.position().add(f.scale(7.6)).add(right.scale(-0.4)).add(0, 1.75, 0), face, 46, (float) Math.sin(t * 0.2) * 3F, t == up);
             }
             case P3_GLARE -> {
                 int noise = VoiceLines.beat("glare.noise", 34), focus = VoiceLines.beat("glare.focus", 84),
@@ -2342,6 +2409,12 @@ public final class Cinematic {
                 if (!b.inColiseum() || singer == null) { return new Shot(face.add(f.scale(4.6)).add(0, -0.2, 0), face, 42, 0, t == 0); }
                 int drop = VoiceLines.beat("dance.drop", 42), ln = VoiceLines.beat("dance.line", drop + 66);
                 if (t < drop) return new Shot(singerFace.add(stageFacing.scale(3.6 - t * 0.015)).add(stageSide.scale(-0.7)), singerFace, 44, 0, t == 0);
+                int under = (drop + ln) / 2 - 2;
+                if (t >= under && t < ln - 10) {
+                    // and him in the middle of it, from the sand, all of the bowl alight behind him (the name of his song still up: client/TitleCard)
+                    double k = (t - under) / (double) (ln - 10 - under);
+                    return new Shot(face.add(f.scale(8.6 - 1.2 * k)).add(right.scale(-2.6 + 1.2 * k)).add(0, -1.5, 0), face.add(0, 0.1, 0), 58, 0, t == under);
+                }
                 if (t < ln - 10) {
                     // the band crashes in and the fire comes back round the whole bowl: high, behind the band, out over it
                     double k = Math.min(1, (t - drop) / 22.0), on = (t - drop) * 0.02;
