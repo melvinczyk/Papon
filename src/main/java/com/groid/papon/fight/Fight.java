@@ -18,6 +18,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,10 +34,13 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingUseTotemEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -74,6 +78,8 @@ import java.util.UUID;
 public final class Fight {
     private static final UUID EVEN = UUID.fromString("6f0f6d6b-3a1f-4b0e-9d6d-2d5a1b7c9e10");
     private static final UUID LIFT = UUID.fromString("b8a4d1de-52c7-4a35-8f0a-7e1c94d3a6f2");
+    /** On everybody in a fight, worth nothing: how their own game knows it too (attributes are sent to it). */
+    private static final UUID MARK = UUID.fromString("c1f2a7de-0b52-4c9d-9a36-3b7d5f0e8a41");
     private static final UUID SPRINT = UUID.fromString("662A6B8D-DA3E-4C1C-8813-96EA6097278D");
     private static final ResourceLocation MAX_HEALTH = new ResourceLocation("minecraft:generic.max_health"), DAMAGE = new ResourceLocation("minecraft:generic.attack_damage"),
             SPEED = new ResourceLocation("minecraft:generic.attack_speed");
@@ -88,6 +94,10 @@ public final class Fight {
     private static final int SEE = 30;
     /** What anybody knocked flat has, once they can move again, before anything of his counts. */
     private static final int UP = 14;
+    /** This long after a swing at him, whatever else of theirs goes off is part of it. */
+    private static final int BESIDE = 30;
+    /** A charm that will not let them die is good once in this long (a totem is used up: as many as they carry). */
+    private static final int CHARM = 1200;
 
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
     private static final Map<UUID, Fight> OF_PLAYER = new HashMap<>();
@@ -105,9 +115,9 @@ public final class Fight {
     /** One of them. */
     private static final class Challenger {
         final UUID id;
-        final FightMath.Bucket damage, heal;
+        final FightMath.Bucket damage, heal, other;
         /** Their swing under way: when, how far wound up, a crit. */
-        int swingAt = -1;
+        int swingAt = -1, swungAt = -1000, charmedAt = -CHARM, totemAt = -1;
         double swing;
         boolean crit;
         int rammedAt = -100;
@@ -117,15 +127,21 @@ public final class Fight {
         final ArrayDeque<double[]> lost = new ArrayDeque<>();
         float health;
         double healed;
+        /** The yellow hearts they have been let have. */
+        float gold;
         /** Up in the air until then; -1 on their feet. */
         int outUntil = -1;
         /** Stood where they would be standing, for the scene that is on. */
         boolean seated;
+        /** Could fly before it (theirs again after). */
+        boolean flew;
         int safeUntil, far;
         /** Flat on the ground (Stunned), as of the last tick. */
         boolean floored;
         /** What they have done to him (who he goes for). */
         double dealt;
+        /** The seconds of him they have had, and how often the others have been sent at them. */
+        double had, hunted;
         /** Where they were a tick ago (null: nowhere it would be any use to know). */
         @Nullable Vec3 was;
 
@@ -133,6 +149,7 @@ public final class Fight {
             this.id = id;
             damage = new FightMath.Bucket(r.damagePerSecond * 2);
             heal = new FightMath.Bucket(r.healAtOnce);
+            other = new FightMath.Bucket(r.damagePerSecond * r.other);
         }
 
         boolean out() { return outUntil >= 0; }
@@ -187,6 +204,7 @@ public final class Fight {
             if (p == null) continue;
             c.damage.fill(r.damagePerSecond * r.crit / 20, r.damagePerSecond * 2);
             c.heal.fill(r.healPerSecond / 20, r.healAtOnce);
+            c.other.fill(r.damagePerSecond * r.other / 20, r.damagePerSecond * r.other);
             while (!c.lost.isEmpty() && c.lost.peekFirst()[0] < now - MOMENT) c.lost.pollFirst();
             if (c.out()) {
                 watch(level, p, c);
@@ -210,6 +228,8 @@ public final class Fight {
                 leave(p);
                 continue;
             }
+            // (on their own two feet, like everybody: his van, his serpents and his skulls are the only things ridden here)
+            if (p.isPassenger() && !ours(p.getVehicle())) p.stopRiding();
             if (now % 10 == 0) even(p, r);
         }
     }
@@ -235,8 +255,10 @@ public final class Fight {
         if (old != null && old != this) old.leave(p);
         c = new Challenger(p.getUUID(), r);
         in.put(p.getUUID(), c);
+        level(c);
         OF_PLAYER.put(p.getUUID(), this);
         even(p, r);
+        c.gold = p.getAbsorptionAmount();
         Integer wait = waiting.remove(p.getUUID());
         if (wait != null && wait > now) {
             out(p, wait - now);
@@ -253,6 +275,10 @@ public final class Fight {
         OF_PLAYER.remove(p.getUUID());
         if (c != null && c.out()) ground(p, spot(p));
         uneven(p);
+        if (c != null && c.flew && !p.getAbilities().mayfly) {
+            p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+        }
     }
 
     /** Over: he is dead, or gone. */
@@ -268,6 +294,9 @@ public final class Fight {
     }
 
     public int size() { return in.size(); }
+
+    /** How many are on their feet: he is only as tough as there are of them to hit him (whoever is out was making it harder for the ones left). */
+    public int up() { return (int) in.values().stream().filter(c -> !c.out()).count(); }
 
     /** Everybody in it, up or not. */
     public Set<UUID> all() { return new HashSet<>(in.keySet()); }
@@ -287,10 +316,38 @@ public final class Fight {
         return c != null && !c.out() && p.isAlive();
     }
 
-    /** Who has done the most to him lately has his attention, the more so the nearer they are. */
-    public double interest(Player p) {
-        Challenger c = in.get(p.getUUID());
-        return c == null || c.out() ? 0 : (1 + c.dealt / Math.max(1, FightRules.get().damagePerSecond)) / (6 + p.distanceTo(boss));
+    /** Every tick he is at them (or on his way to them): that much of him they have had. */
+    public void attends(LivingEntity e) {
+        Challenger c = in.get(e.getUUID());
+        if (c != null) c.had += 0.05;
+    }
+
+    /** How much of him they have had, in seconds. */
+    public double had(Player p) { return in.containsKey(p.getUUID()) ? in.get(p.getUUID()).had : 0; }
+
+    /** Whose turn it is among {@code of} (FightMath.turn): everybody gets as much of him as anybody else, whatever they do and wherever they stand. */
+    @Nullable public ServerPlayer next(java.util.List<ServerPlayer> of, @Nullable LivingEntity now) {
+        double least = of.stream().mapToDouble(this::had).min().orElse(0);
+        return of.stream().min(java.util.Comparator.comparingDouble(p -> {
+            Challenger c = in.get(p.getUUID());
+            return FightMath.turn(had(p), least, p.distanceTo(boss), c == null ? 0 : c.dealt / Math.max(1, FightRules.get().damagePerSecond), p == now)
+                    + (spared(p) ? 2 : 0);          // (only just back on their feet: in a moment)
+        })).orElse(null);
+    }
+
+    /** Whoever the rest of them (El Gigante, the serpents) are to go for while he is at {@code his}: the one they have been at the least, and somebody else than his if there is anybody. */
+    @Nullable public ServerPlayer prey(java.util.List<ServerPlayer> of, @Nullable LivingEntity his) {
+        ServerPlayer p = of.stream().min(java.util.Comparator.comparingDouble(q -> (in.containsKey(q.getUUID()) ? in.get(q.getUUID()).hunted : 0) + (q == his ? 1.5 : 0))).orElse(null);
+        Challenger c = p == null ? null : in.get(p.getUUID());
+        if (c != null) c.hunted++;
+        return p;
+    }
+
+    /** Somebody new, or back: they start level with the rest, neither owed all of it nor left out. */
+    private void level(Challenger c) {
+        var rest = in.values().stream().filter(o -> o != c && !o.out()).toList();
+        c.had = rest.stream().mapToDouble(o -> o.had).average().orElse(0);
+        c.hunted = rest.stream().mapToDouble(o -> o.hunted).average().orElse(0);
     }
 
     /** He has turned to somebody else: what they did to him before is forgotten by half. */
@@ -310,6 +367,7 @@ public final class Fight {
 
     /** Every attribute of theirs to its number: gear, potions, charms and skill trees worked out of it, his own slows and their own sprint left on top. */
     private void even(ServerPlayer p, FightRules r) {
+        p.removeEffect(MobEffects.JUMP);
         Set<UUID> kept = new HashSet<>();
         kept.add(SPRINT);
         for (MobEffectInstance e : p.getActiveEffects()) {
@@ -332,8 +390,17 @@ public final class Fight {
         if (first) p.setHealth(Math.max(1, share * p.getMaxHealth()));
         else if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
         if (p.getAbsorptionAmount() > r.absorption) p.setAbsorptionAmount((float) r.absorption);
+        AttributeInstance mark = p.getAttribute(Attributes.MAX_HEALTH);
+        if (!r.charms && mark.getModifier(MARK) == null) mark.addTransientModifier(new AttributeModifier(MARK, "papon's fight", 0, AttributeModifier.Operation.ADDITION));
         Challenger c = in.get(p.getUUID());
         if (c != null && first) c.health = p.getHealth();
+    }
+
+    /** In his fight (on either side), where nobody's charms do anything (mixin/CuriosMixin). */
+    public static boolean charmless(@Nullable LivingEntity e) {
+        if (!(e instanceof Player p) || p.getAttributes() == null) return false;
+        AttributeInstance at = p.getAttribute(Attributes.MAX_HEALTH);
+        return at != null && at.getModifier(MARK) != null;
     }
 
     /** Worth without ours and without what is kept on top: the value, the multiply-bases, the multiply-totals. */
@@ -373,6 +440,7 @@ public final class Fight {
             had |= at.getModifier(EVEN) != null || at.getModifier(LIFT) != null;
             at.removeModifier(EVEN);
             at.removeModifier(LIFT);
+            at.removeModifier(MARK);
         }
         if (had && p.isAlive()) p.setHealth(Math.max(1, share * p.getMaxHealth()));
     }
@@ -392,7 +460,7 @@ public final class Fight {
             // run over with his own van: worth three seconds of anybody's work, not oftener than every other second
             if (now - c.rammedAt < 40) return 0;
             c.rammedAt = now;
-            double ram = r.damagePerSecond * 3 * FightMath.party(in.size(), r.extraPlayer);
+            double ram = r.damagePerSecond * 3 * FightMath.party(up(), r.extraPlayer);
             c.dealt += ram;
             return (float) ram;
         }
@@ -400,8 +468,8 @@ public final class Fight {
             want = FightMath.swing(r.damagePerSecond, Math.max(r.slowest, Math.min(r.fastest, p.getAttributeValue(Attributes.ATTACK_SPEED))), c.swing, c.crit, r.crit);
             c.swingAt = -1;                         // the rest of what the same swing sets off is what goes off beside it
         } else if (direct instanceof Projectile shot) want = r.damagePerSecond * r.shot * Math.max(0.2, Math.min(1, shot.getDeltaMovement().length() / 2.5));
-        else want = Math.min(amount, r.damagePerSecond * 0.5);
-        double got = c.damage.take(want) * FightMath.party(in.size(), r.extraPlayer);
+        else want = now - c.swungAt < BESIDE ? 0 : c.other.take(Math.min(amount, r.damagePerSecond * 0.5));
+        double got = c.damage.take(want) * FightMath.party(up(), r.extraPlayer);
         c.dealt += got;
         return (float) got;
     }
@@ -412,7 +480,7 @@ public final class Fight {
         if (f == null || !(event.getEntity() instanceof ServerPlayer p) || !fit(p)) return;
         if (f.boss.getBossState().intro()) return;
         Challenger c = f.join(p, FightRules.get());
-        c.swingAt = f.now;
+        c.swingAt = c.swungAt = f.now;
         c.swing = p.getAttackStrengthScale(0.5F);
         c.crit = false;
     }
@@ -442,6 +510,32 @@ public final class Fight {
         return f == null ? null : f.in.get(e.getUUID());
     }
 
+    /** His blow, and it would be on its way to them if something they wear had not said no: charms, evasion, parries that need no hand. Being out of its way is the only way out of it (and a shield, held up). */
+    public static boolean lands(LivingEntity e, DamageSource s) {
+        Challenger c = challenger(e);
+        return c != null && !c.out() && e.isAlive() && his(s) && !spared(e) && !watching((Player) e);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onAttack(LivingAttackEvent event) {
+        if (event.isCanceled() && lands(event.getEntity(), event.getSource())) event.setCanceled(false);
+    }
+
+    /** The same a step later. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onSoftened(LivingHurtEvent event) {
+        Challenger c = challenger(event.getEntity());
+        if (c == null || c.raw <= 0 || !event.isCanceled() && event.getAmount() > 0 || !lands(event.getEntity(), event.getSource())) return;
+        event.setCanceled(false);
+        event.setAmount(c.raw);
+    }
+
+    /** Nobody jumps higher than anybody else. */
+    @SubscribeEvent
+    public static void onEffect(MobEffectEvent.Applicable event) {
+        if (event.getEffectInstance().getEffect() == MobEffects.JUMP && challenger(event.getEntity()) != null) event.setResult(Event.Result.DENY);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurt(LivingHurtEvent event) {
         Challenger c = challenger(event.getEntity());
@@ -451,7 +545,7 @@ public final class Fight {
     }
 
     /** After everything that softens or doubles a blow: what it was written as. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onDamage(LivingDamageEvent event) {
         if (event.getEntity() instanceof PaponBossEntity b && !b.level().isClientSide) {
             if (b.worth() >= 0) event.setAmount(b.worth());
@@ -459,6 +553,10 @@ public final class Fight {
         }
         Challenger c = challenger(event.getEntity());
         if (c == null) return;
+        if (event.isCanceled()) {
+            if (c.raw <= 0 || !lands(event.getEntity(), event.getSource())) return;
+            event.setCanceled(false);
+        }
         Fight f = of((Player) event.getEntity());
         LivingEntity e = event.getEntity();
         FightRules r = FightRules.get();
@@ -469,9 +567,10 @@ public final class Fight {
             if (f.now < c.safeUntil) blow = 0;
             double lately = 0;
             for (double[] l : c.lost) lately += l[1];
-            blow = FightMath.fair(blow, lately, e.getMaxHealth(), r.mostAtOnce);
+            blow = FightMath.fair(Math.min(blow, e.getMaxHealth() * r.mostABlow), lately, e.getMaxHealth(), r.mostAtOnce);
             double soaked = Math.min(c.yellow, blow);
             e.setAbsorptionAmount((float) (c.yellow - soaked));
+            c.gold = e.getAbsorptionAmount();
             blow -= soaked;
             event.setAmount((float) blow);
         }
@@ -534,15 +633,23 @@ public final class Fight {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || !p.isAlive()) return;
         Challenger c = challenger(p);
         if (c == null || c.out()) return;
-        // (everybody on the ground: whatever lets them fly like a god is let go of; wings are theirs to use)
-        if (p.getAbilities().flying && !p.isCreative() && !p.isSpectator()) {
-            p.getAbilities().flying = false;
+        // (everybody on the ground: whatever lets them fly is let go of, wings too: the floor is where he fights)
+        if ((p.getAbilities().flying || p.getAbilities().mayfly) && !p.isCreative() && !p.isSpectator()) {
+            c.flew |= p.getAbilities().mayfly;
+            p.getAbilities().flying = p.getAbilities().mayfly = false;
             p.onUpdateAbilities();
         }
+        if (p.isFallFlying()) p.stopFallFlying();
+        // (a necklace that makes the moment after a blow three times as long)
+        if (p.invulnerableTime > 20) p.invulnerableTime = 20;
+        // yellow hearts are healing like any other: some of the pack's gear puts them back as fast as they go
+        float gold = p.getAbsorptionAmount();
+        if (gold > c.gold + 0.01F) p.setAbsorptionAmount(gold = (float) Math.min(FightRules.get().absorption, c.gold + c.heal.take(gold - c.gold)));
+        c.gold = gold;
         double up = p.getHealth() - c.health - c.healed;
         if (up > 0.01) {
             double allowed = c.heal.take(up);
-            if (allowed < up) p.setHealth((float) (p.getHealth() - (up - allowed)));
+            if (allowed < up) p.setHealth((float) Math.max(1, p.getHealth() - (up - allowed)));          // (never to nothing: whoever has just been saved is alive)
         }
         c.health = p.getHealth();
         c.healed = 0;
@@ -551,10 +658,44 @@ public final class Fight {
     // ------------------------------------------------------------------ dying, and coming back
 
     /** After every totem and charm has had its chance: nobody dies of this fight, they are out of it for a while. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    /** A totem is used up: they have earned it. */
+    @SubscribeEvent
+    public static void onTotem(LivingUseTotemEvent event) {
+        Challenger c = challenger(event.getEntity());
+        if (c != null) c.totemAt = of((Player) event.getEntity()).now;
+    }
+
+    /** Something has just kept them alive (from LivingEntityMixin): a totem always may, anything else once in a while. */
+    public static boolean saved(ServerPlayer p) {
+        Challenger c = challenger(p);
+        if (c == null || c.out()) return true;
+        int now = of(p).now;
+        boolean may = c.totemAt == now || now - c.charmedAt >= CHARM;
+        if (may && c.totemAt != now) c.charmedAt = now;
+        if (may) c.health = 0;          // (with what a breath of healing gives, and no more)
+        return may;
+    }
+
+    /** Whatever saves them from here on, they have what one breath of healing gives and no more. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDying(LivingDeathEvent event) {
+        Challenger c = challenger(event.getEntity());
+        if (c != null) c.health = 0;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Fight f = of(p);
+        if (event.isCanceled()) {
+            // a charm of theirs: once in a while it may
+            Challenger c = f == null ? null : f.in.get(p.getUUID());
+            if (c == null || c.out() || f.now - c.charmedAt >= CHARM) {
+                if (c != null) c.charmedAt = f.now;
+                return;
+            }
+            event.setCanceled(false);
+        }
         if (f == null) {
             // (his last scene has no fight any more: nobody is taken out of the end of it but by an operator)
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !p.level().getEntitiesOfClass(PaponBossEntity.class, p.getBoundingBox().inflate(BOWL), b -> b.getBossState().theEnd()).isEmpty()) {
@@ -642,6 +783,7 @@ public final class Fight {
     private void back(ServerPlayer p, Challenger c, Vec3 at) {
         ground(p, at);
         c.outUntil = -1;
+        level(c);
         c.far = 0;
         c.safeUntil = now + GRACE;
         c.lost.clear();
@@ -727,6 +869,6 @@ public final class Fight {
             for (AttributeModifier m : on) at.removeModifier(m.getId());
             changed |= !on.isEmpty();
         }
-        if (changed) b.setHealth(share * b.getMaxHealth());
+        if (changed) b.drop(share * b.getMaxHealth());
     }
 }

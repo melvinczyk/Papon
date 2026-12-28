@@ -35,6 +35,14 @@ public final class FightMath {
         return 1 / (1 + Math.max(0, extra) * Math.max(0, n - 1));
     }
 
+    /**
+     * How much it is somebody's turn (the least of them is next): the seconds he has given them over whoever has had the fewest, the way to them (no more than three seconds' worth, so nobody hides at the far end),
+     * what they have done to him lately (a second at most: whoever is at him is answered, never only them), and a little against staying with the one he is on.
+     */
+    public static double turn(double had, double least, double distance, double dealtSeconds, boolean now) {
+        return had - least + Math.min(3, distance / 10) - Math.min(1, dealtSeconds / 6) + (now ? 1.5 : 0);
+    }
+
     /** What is left of a blow of {@code damage} for somebody who has already lost {@code lately} of {@code health} in the last moment and may lose no more than {@code most} of it in one. */
     public static double fair(double damage, double lately, double health, double most) {
         return Math.max(0, Math.min(damage, health * most - lately));

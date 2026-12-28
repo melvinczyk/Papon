@@ -461,8 +461,16 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Nullable private Vec3 waveDir;
     private int waveStep = -1;
     /** Where the target was, one entry a tick (the server cannot trust a player's velocity). */
-    private final Vec3[] hist = new Vec3[11];
-    private int histN;
+    /** Where somebody has been, the last eleven ticks of it. */
+    private static final class Trail {
+        final Vec3[] at = new Vec3[11];
+        int n, seen;
+
+        Vec3 back(int k) { return at[Math.floorMod(n - k, at.length)]; }
+    }
+
+    /** One for everybody in it (one between them all sent him, and El Gigante, to where somebody else was going). */
+    private final java.util.Map<Integer, Trail> trails0 = new java.util.HashMap<>();
     /** Burning tequila on the ground: x, y, z, ticks left. */
     private final List<double[]> fires = new java.util.ArrayList<>();
     // phase one, more: the dash combo, the punted van, the bail-out, the drift, the door
@@ -810,6 +818,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             // a breath between attacks (none in a frenzy: see choose); in phase two none after one that landed: he presses
             // (2026-12-26, phase one: with 4 he was open 7% of the time and there was no hitting him. Longer when you got out of its way: that is what getting out of its way is for)
             think = goldFight() ? 0 : ascendedFight() ? (swingHit ? 0 : 2) : isPhaseTwo() ? (swingHit ? 1 : hot() ? 2 : 5) : swingHit ? 12 : 22;
+            // (he can only be at one of them, and the rest are at him: the more there are the less of a breath he takes)
+            if (level() instanceof ServerLevel) think = Math.round(think * (1 - 0.15F * (Mth.clamp(Fight.of(this).up(), 1, 4) - 1)));
             if (isPhaseTwo() && !ascendedFight() && solo == null && !phaseDue && !phaseThreeDue && isAlive() && comboDue(old)) return;
             if (goldFight() && solo == null && !phaseFourDue && isAlive() && comboDue(old)) return;
         }
@@ -1227,7 +1237,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         entityData.set(DATA_ARMOR, armored(now, stateTicks));
         if (retortCd > 0) retortCd--;
-        bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0F, 1F));
+        // (his last form has a bar of its own, full as it comes up: a quarter of him is all of it)
+        bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth() / (isPhaseFour() ? PHASE_FOUR_AT : 1F), 0F, 1F));
         // (shown by his roar: brought up any other way, a command, a test, he fought without one)
         if (!bossEvent.isVisible() && !now.intro() && !now.stall() && now != BossState.ROAR && now != BossState.WEAK && !now.theEnd() && now != BossState.DEATH) bossEvent.setVisible(true);
         if (tickCount % 10 == 0) updateBossBarPlayers();
@@ -1241,6 +1252,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         super.customServerAiStep();
         if (tickCount % 20 == 1 && !getBossState().shop()) Fight.plainBoss(this);
         Fight.of(this).tick((ServerLevel) level());
+        dueFor = turning() || stageDue() ? dueFor + 1 : 0;
         if (devFrozen) {
             getNavigation().stop();
             setDeltaMovement(0, getDeltaMovement().y, 0);
@@ -1289,6 +1301,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         tickShockwave(level);
         LivingEntity target = pickTarget(level);
         record(target);
+        if (target != null && !EVERYBODY.contains(getBossState()) && !getBossState().story()) Fight.of(this).attends(target);
         tickFires(level);
         tickLineWave(level);
         tickArena(level);
@@ -1593,16 +1606,71 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         return found;
     }
 
-    /** Who he goes for next: whoever has been at him the most, the nearer the better (Fight.interest), and now and then anybody at all. */
-    private LivingEntity nextTarget(ServerLevel level, LivingEntity now) {
+    /** Everybody on their feet he can get at. */
+    private List<ServerPlayer> standing(ServerLevel level) {
         Fight fight = Fight.of(this);
-        if (fight.size() < 2) return now;
         List<ServerPlayer> up = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (valid(p) && fight.standing(p) && p.distanceToSqr(this) < Mth.square(muertosFight() ? 150 : TARGET_RANGE) * 1.4) up.add(p);
-        if (up.isEmpty()) return now;
-        LivingEntity next = random.nextInt(4) == 0 ? up.get(random.nextInt(up.size())) : java.util.Collections.max(up, java.util.Comparator.comparingDouble(fight::interest));
-        if (next != now) fight.turned();
+        return up;
+    }
+
+    /**
+     * Who he goes for next (2026-12-27, the user: "targets all players equally so he switches a lot but it makes sense"): whoever has had the least of him, the nearer the better (Fight.next). Asked
+     * wherever turning to somebody else looks like a decision: as a move ends, and in the middle of one where he is gone and back (his sword), between two cuts out of the dark, as he hits the ball.
+     */
+    LivingEntity another(ServerLevel level, LivingEntity now) { return another(level, now, 1e9); }
+
+    /** There is more than one of them on their feet. */
+    boolean crowd() { return level() instanceof ServerLevel level && standing(level).size() > 1; }
+
+    /** (No further off than this.) */
+    LivingEntity another(ServerLevel level, LivingEntity now, double within) {
+        List<ServerPlayer> up = standing(level);
+        up.removeIf(p -> p != now && (p.distanceTo(this) > within || p.isPassenger() || getBossState() == BossState.P4_LOSA && !losa.on(p)));
+        if (up.size() < 2) return now;
+        LivingEntity next = Fight.of(this).next(up, now);
+        if (next == null || next == now) return now;
+        Fight.of(this).turned();
+        setTarget(next);
         return next;
+    }
+
+    /** Who El Gigante and the serpents go for while he is at {@code his}: somebody else, if there is anybody, each in their turn. */
+    LivingEntity prey(ServerLevel level, LivingEntity his) {
+        List<ServerPlayer> up = standing(level);
+        LivingEntity p = up.size() < 2 ? null : Fight.of(this).prey(up, his);
+        return p == null ? his : p;
+    }
+
+    /** The {@code k}th of them, counted from {@code first} (all of them in turn; the same one if there is only one). */
+    LivingEntity nth(LivingEntity first, int k, double within) {
+        if (!(level() instanceof ServerLevel level)) return first;
+        List<ServerPlayer> up = standing(level);
+        up.removeIf(p -> p != first && p.distanceTo(first) > within);
+        up.sort(java.util.Comparator.comparingInt(Entity::getId));
+        int i = up.indexOf(first);
+        return i < 0 ? first : up.get((i + k) % up.size());
+    }
+
+    /** Moves the whole bowl is in, whoever he is looking at: nobody's turn. */
+    private static final java.util.Set<BossState> EVERYBODY = java.util.EnumSet.of(BossState.P4_SOLES, BossState.P4_ECLIPSE, BossState.P4_VIVA, BossState.P4_ALZA, BossState.P4_TANGO, BossState.P4_TANGO_WIN, BossState.P4_TANGO_LOSE,
+            BossState.P4_SUELTA, BossState.P4_CEMPASUCHIL, BossState.P4_BESO, BossState.P4_CASTILLO, BossState.P4_JUICIO, BossState.P4_GIGANTE, BossState.P4_RAGE, BossState.WINDED);
+
+    /** Whoever El Gigante is after: the same one from the start of a thing it does to the end of it, then the next. */
+    @Nullable private UUID giantPreyId;
+    private boolean giantBusy;
+
+    @Nullable private LivingEntity giantPrey(ServerLevel level, @Nullable SpiritGiantEntity g, @Nullable LivingEntity his) {
+        if (g == null || his == null) return his;
+        if (g.act() != SpiritGiantEntity.IDLE) giantBusy = true;
+        else if (giantBusy) {
+            giantBusy = false;
+            giantPreyId = null;
+        }
+        if (giantPreyId != null && level.getEntity(giantPreyId) instanceof LivingEntity e && valid(e) && (!(e instanceof Player p) || Fight.of(this).standing(p))) return e;
+        LivingEntity e = prey(level, his);
+        giantPreyId = e.getUUID();
+        return e;
     }
 
     private static boolean valid(@Nullable LivingEntity e) {
@@ -1972,7 +2040,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         vanCd = VAN_FIRST;
         again = true;
         boolean four = muertosFight(), three = isPhaseThree(), two = isPhaseTwo();
-        setHealth(getMaxHealth() * (four ? PHASE_FOUR_AT : three ? PHASE_THREE_AT : two ? PHASE_TWO_AT : 1F));
+        drop(getMaxHealth() * (four ? PHASE_FOUR_AT : three ? PHASE_THREE_AT : two ? PHASE_TWO_AT : 1F));
         BossState last = four ? BossState.P4_GOODTIME : three ? BossState.P3_DANCE : two && inColiseum() ? BossState.P2_RESUME : two ? BossState.IDLE : BossState.CHUG;
         if (four) {
             p4StageReached = 1;
@@ -2098,6 +2166,13 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (home != null && distanceToSqr(home) > 16 && getNavigation().isDone()) getNavigation().moveTo(home.x, home.y, home.z, 0.8);
             return;
         }
+        if (turnDue) {
+            // (before he gets his breath: he is on his way to them while he does)
+            turnDue = false;
+            LivingEntity next = another(level, target);
+            if (next != target) closeIn = 0;
+            target = next;
+        }
         getLookControl().setLookAt(target, 30, 30);
         double d = distanceTo(target);
         farTicks = d > 9 ? farTicks + 1 : 0;
@@ -2121,15 +2196,6 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (isRisen()) hover(target);
             else chase(target, d);
             return;
-        }
-        if (turnDue) {
-            turnDue = false;
-            LivingEntity next = nextTarget(level, target);
-            if (next != target) {
-                setTarget(next);
-                closeIn = 0;
-                return;
-            }
         }
         BossState pick = choose(level, target, d);
         if (pick != null) {
@@ -2458,7 +2524,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             entityData.set(DATA_FORM, 4);
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
             refreshDimensions();
-            setHealth(1);
+            drop(1);
             champion = target instanceof Player p ? p : lastHurtByPlayer;
             startEnd(at);
             return;
@@ -2481,7 +2547,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             entityData.set(DATA_PHASE3, true);
             if (form() < 3) entityData.set(DATA_FORM, 3);
             refreshDimensions();
-            setHealth(Math.min(getHealth(), getMaxHealth() * PHASE_FOUR_AT - 1));
+            drop(Math.min(getHealth(), getMaxHealth() * PHASE_FOUR_AT - 1));
             entityData.set(DATA_NIGHT, 0F);               // daylight until his moon
             phaseFourDue = true;
             setBossState(BossState.IDLE);
@@ -2511,7 +2577,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (s == BossState.P4_RAGE || s == BossState.P4_JUICIO) {
             // a stage of phase four from its break (dev and testing): his health to just under it, the stage before it reached
             boolean end = s == BossState.P4_JUICIO;
-            setHealth(Math.min(getHealth(), getMaxHealth() * (end ? STAGE_THREE_AT : STAGE_TWO_AT) - 1));
+            drop(Math.min(getHealth(), getMaxHealth() * (end ? STAGE_THREE_AT : STAGE_TWO_AT) - 1));
             p4StageReached = end ? 2 : 1;
             entityData.set(DATA_P4STAGE, p4StageReached);
             setBossState(BossState.IDLE);
@@ -2519,7 +2585,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         if (s == BossState.P3_KNOCKBACK) {
             // phase three from the top, as if a hit had just taken him to half health
-            setHealth(Math.min(getHealth(), getMaxHealth() * PHASE_THREE_AT - 1));
+            drop(Math.min(getHealth(), getMaxHealth() * PHASE_THREE_AT - 1));
             entityData.set(DATA_PHASE3, false);
             p3From = target != null ? target.position() : null;
             phaseThreeDue = true;
@@ -3104,27 +3170,32 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     // ------------------------------------------------------------------ helpers for the above
 
     private void record(@Nullable LivingEntity target) {
-        if (target == null) {
-            histN = 0;
-            return;
-        }
-        hist[histN % hist.length] = target.position();
-        histN++;
+        if (target != null) record0(target);
+        if (level() instanceof ServerLevel level) for (ServerPlayer p : level.players()) if (p != target && valid(p) && Fight.of(this).standing(p)) record0(p);
+        if (tickCount % 100 == 0) trails0.values().removeIf(q -> tickCount - q.seen > 40);
+    }
+
+    private void record0(LivingEntity e) {
+        Trail q = trails0.computeIfAbsent(e.getId(), k -> new Trail());
+        if (tickCount - q.seen > 5) q.n = 0;
+        q.seen = tickCount;
+        q.at[q.n++ % q.at.length] = e.position();
     }
 
     /** Where the target will be in {@code ahead} ticks, from where it has been (Ignis' predictive dash; his echoes aim with it too). */
     public Vec3 predict(LivingEntity target, int ahead) {
-        if (histN < hist.length) return target.position();
-        Vec3 old = hist[histN % hist.length];
-        Vec3 v = target.position().subtract(old).scale(1.0 / (hist.length - 1));
+        Trail q = trails0.get(target.getId());
+        if (q == null || q.n < q.at.length) return target.position();
+        Vec3 v = target.position().subtract(q.back(q.at.length)).scale(1.0 / (q.at.length - 1));
         v = new Vec3(Mth.clamp(v.x, -0.6, 0.6), 0, Mth.clamp(v.z, -0.6, 0.6));
         return target.position().add(v.scale(ahead));
     }
 
     /** Coming toward him (to punish a greedy re-entry). */
     private boolean approaching(LivingEntity target) {
-        if (histN < 4) return false;
-        Vec3 before = hist[(histN - 4) % hist.length];
+        Trail q = trails0.get(target.getId());
+        if (q == null || q.n < 4) return false;
+        Vec3 before = q.back(4);
         Vec3 v = target.position().subtract(before);
         return v.dot(position().subtract(target.position())) > 0.05;
     }
@@ -5408,7 +5479,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         entityData.set(DATA_FORM, 2);
         bossEvent.setName(Component.translatable(BAR_KEY + ".phase2"));
         refreshDimensions();
-        setHealth(getMaxHealth() * PHASE_TWO_AT);
+        drop(getMaxHealth() * PHASE_TWO_AT);
         if (arena == null) planArena(level);
         if (arena == null) return position();
         arena.startBuild(level);
@@ -5431,7 +5502,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         entityData.set(DATA_FORM, 3);
         bossEvent.setName(Component.translatable(BAR_KEY + ".phase3"));
         refreshDimensions();
-        setHealth(getMaxHealth() * (PHASE_THREE_AT - 0.01F));
+        drop(getMaxHealth() * (PHASE_THREE_AT - 0.01F));
         setBossState(BossState.IDLE);
     }
 
@@ -5590,11 +5661,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             int i = act == SpiritGiantEntity.SWIPE_L ? 0 : 1;
             double at = SpiritGiantEntity.SWIPE_FROM + (SpiritGiantEntity.SWIPE_TO - SpiritGiantEntity.SWIPE_FROM) * k / 12.0, a = SpiritGiantEntity.swipeAngle(i, (float) at), r = g.swipeRadius();
             Vec3 p = g.base().add(g.forward().scale(Math.cos(a) * r)).add(g.right().scale(-Math.sin(a) * r));
-            if (at >= t) out.add(new double[]{p.x, p.z, 5.6, at - t, t});
+            if (at >= t) out.add(new double[]{p.x, p.z, SpiritGiantEntity.SWIPE_HALF + 0.4, at - t, t});
         }
         if (act == SpiritGiantEntity.LUNGE && t <= SpiritGiantEntity.LUNGE_STOP) for (int k = 0; k <= 30; k += 3) {
             Vec3 p = g.base().add(g.forward().scale(k));
-            out.add(new double[]{p.x, p.z, 7.4, Math.max(0, SpiritGiantEntity.LUNGE_GO + k / 3.0 - t), t});
+            out.add(new double[]{p.x, p.z, 6.4, Math.max(0, SpiritGiantEntity.LUNGE_GO + k / 3.0 - t), t});
         }
         // (its own body: nobody walks into that)
         if (act != SpiritGiantEntity.PIECES) for (int k = 0; k <= 20; k += 5) out.add(new double[]{g.base().x + g.forward().x * 1.2, g.base().z + g.forward().z * 1.2, GIANT_BODY + 1, k, 20});
@@ -5650,7 +5721,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         force(BossState.P4_MARTILLO);
         p4StageReached = stage;
         entityData.set(DATA_P4STAGE, stage);
-        setHealth(getMaxHealth() * (stage >= 3 ? STAGE_THREE_AT : stage == 2 ? STAGE_TWO_AT : PHASE_FOUR_AT) - 1);
+        drop(getMaxHealth() * (stage >= 3 ? STAGE_THREE_AT : stage == 2 ? STAGE_TWO_AT : PHASE_FOUR_AT) - 1);
         entityData.set(DATA_NIGHT, 0.92F);
         noPhysics = false;
         setBossState(BossState.IDLE);
@@ -5696,7 +5767,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** His own bull, into him: a fortieth of him, and he is on his back. */
     void gored(Vec3 way) {
         say("trompo_ow", 50);
-        setHealth(Math.max(1, getHealth() - getMaxHealth() * 0.025F));
+        wound(0.025F);
         setBossState(BossState.MAREADO);
         setDeltaMovement(way.x * 0.9, 0.5, way.z * 0.9);
         hasImpulse = true;
@@ -5748,7 +5819,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     boolean hot() { return isPhaseTwo() && !ascendedFight() && getHealth() < getMaxHealth() * 0.625F; }
 
     /** How hard he hits for it. */
-    private float press() { return !isPhaseTwo() ? 1 : muertosFight() ? p4StageReached >= 3 ? 1.65F : 1.5F : ascendedFight() ? fury() ? 1.5F : 1.35F : hot() ? 1.3F : 1.2F; }
+    private float press() { return !isPhaseTwo() ? 1 : muertosFight() ? p4StageReached >= 3 ? 1.35F : 1.25F : ascendedFight() ? fury() ? 1.5F : 1.35F : hot() ? 1.3F : 1.2F; }
 
     /** Phase three's fight: the golden god, before the dead. */
     private boolean goldFight() { return ascendedFight() && !muertosFight(); }
@@ -5778,6 +5849,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             combo = 0;
             return false;
         }
+        // (a string goes round them: the next blow of it for somebody else, if they are near enough for it to be the next blow)
+        if (level() instanceof ServerLevel sl) t = another(sl, t, god ? 18 : 12);
         double d = distanceTo(t);
         List<BossState> to = new ArrayList<>(god ? d < 5 ? GOD_CLOSE : d < 12 ? GOD_CLOSING : GOD_AFTER : d < 4.2 ? UP_CLOSE : d < 11 ? CLOSING : AFTER_YOU);
         if (god && !inColiseum()) to.remove(BossState.P3_LUCHA);
@@ -6861,7 +6934,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             endQte(won, false);
             if (won && kind < 5 && score >= 100 && level() instanceof ServerLevel level) {
                 // hit back with it: a fiftieth of him
-                setHealth(Math.max(1, getHealth() - getMaxHealth() * 0.02F));
+                wound(0.02F);
                 Fx.hit(level, position().add(0, getBbHeight() * 0.7, 0), 2.4F, 0xFFE07A);
                 PaponNetwork.shake(level, position(), 16, 0.8F, 14);
                 level.playSound(null, getX(), getY(), getZ(), sol("heel"), SoundSource.HOSTILE, 1.6F, 0.7F);
@@ -7507,7 +7580,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Fx.chunks(level, head, 40, 0.35F, 0xFFCE30, 1.0);
         Fx.flash(level, head, 3F);
         level.playSound(null, head.x, head.y, head.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.HOSTILE, 3.0F, 0.9F);
-        setHealth(Math.max(1, getHealth() - getMaxHealth() * 0.02F));
+        wound(0.02F);
         setFlying(false);
         setBossState(BossState.WINDED);
     }
@@ -9784,7 +9857,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override
     public boolean hurt(DamageSource source, float amount) {
         BossState s = getBossState();
-        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+        // (/kill, the void. Anything else that says it asks nobody is a blow like any other)
+        if (told || source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) return struck(source, amount);
         if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || s == BossState.DEATH || s == BossState.PHASE || s.cutscene() || s.qte()
                 || s == BossState.GRAB || s == BossState.GRAB_COMBO) return false;
         if (source.getEntity() == this || source.getDirectEntity() instanceof MolotovEntity || source.getDirectEntity() instanceof BossProp) {
@@ -9857,8 +9931,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         // face-tanking him in melee: the hit lands, and then he bursts (the salsa, or his light) to push you off
         boolean burstNow = attacker instanceof Player p && p.distanceTo(this) < 4.5 && !open && pressed(p, s);
         invulnerableTime = 0;                       // (one of them hitting him does not cover for the others)
+        amount = Math.min(amount, Math.max(0, getHealth() - least()));
         worth = amount;
-        boolean hurt = super.hurt(source, amount);
+        boolean hurt = struck(source, amount);
         worth = -1;
         if (burstNow && isAlive()) {
             setBossState(BossState.SALSA_BURST);
@@ -9890,6 +9965,56 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             p3From = attacker != null ? attacker.position() : from;
         }
         return hurt;
+    }
+
+    /** His health is going down by our own hand (a blow counted by the fight, a scene, a save being read). */
+    private boolean falling;
+    /** How long a phase of his has been over with its scene still to come. */
+    private int dueFor;
+
+    /** By /kill. */
+    private boolean told;
+
+    @Override
+    public void kill() {
+        told = true;
+        super.kill();
+        told = false;
+    }
+
+    private boolean struck(DamageSource source, float amount) {
+        boolean was = falling;
+        falling = true;
+        try { return super.hurt(source, amount); }
+        finally { falling = was; }
+    }
+
+    /** To {@code health}, up or down. */
+    public void drop(float health) {
+        boolean was = falling;
+        falling = true;
+        try { setHealth(health); }
+        finally { falling = was; }
+    }
+
+    /** A share of him gone, whoever did it: never through the end of a phase. */
+    private void wound(float share) { drop(Math.max(Math.max(1, least()), getHealth() - getMaxHealth() * share)); }
+
+    /**
+     * Nothing takes his health away but a blow (2026-12-27: Apotheosis's "executing" sets anybody's to nothing under a share of it, and somebody on the server has it on their sword: his last form was
+     * over at a stroke).
+     */
+    @Override
+    public void setHealth(float health) {
+        if (!falling && !level().isClientSide && health < getHealth()) return;
+        super.setHealth(health);
+    }
+
+    /** As low as he goes before what comes next: a phase ends where it ends, however many of them are at him and however long his last move has to run (none of it is skipped, or paid for in the next). */
+    private float least() {
+        if (dueFor > 600) return 0;             // (its scene cannot begin: he is not to stand there for ever)
+        float at = !isPhaseTwo() ? PHASE_TWO_AT : !isPhaseThree() ? PHASE_THREE_AT : !isPhaseFour() ? PHASE_FOUR_AT : !muertosFight() || p4StageReached >= 3 ? 0 : p4StageReached == 2 ? STAGE_THREE_AT : STAGE_TWO_AT;
+        return getMaxHealth() * at;
     }
 
     /** No knockback while he cannot be stopped (he has full resistance anyway; this is for the mods that ignore it). */
@@ -10403,6 +10528,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             entityData.set(DATA_PHASE4, true);
             p4StageReached = 1;
             entityData.set(DATA_P4STAGE, 1);
+            drop(getMaxHealth() * PHASE_FOUR_AT);
             bossEvent.setName(Component.translatable(BAR_KEY + ".phase4"));
         }
         if (t == flash) {
@@ -10651,7 +10777,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private BossState choosePhaseFour(ServerLevel level, LivingEntity target, double d) {
         if (p4Chain) {
             p4Chain = false;
-            if (target instanceof Player || d > 3) return dTrioCd <= 0 && trio.ready(level) ? BossState.P4_TRIO : BossState.P4_FILO;
+            // (never his sword twice running: something greater instead, and at once all the same)
+            if (dTrioCd <= 0 && trio.ready(level)) return BossState.P4_TRIO;
+            if (lastAttack != BossState.P4_FILO && prevAttack != BossState.P4_FILO) return BossState.P4_FILO;
         }
         List<BossState> o = new ArrayList<>();
         boolean col = inColiseum() && arena != null && arena.dead;
@@ -10728,7 +10856,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             case P4_TANGO -> dTangoCd = 1500;
             case P4_JUICIO -> dJuicioCd = 1500;
             case P4_FILO -> dFiloCd = 160;
-            case P4_TRIO -> dTrioCd = 90;
+            case P4_TRIO -> dTrioCd = 70;
             case P4_LOSA -> losa.start();
             case P4_ECLIPSE -> eclipse.start();
             case P4_VIVA -> viva.start();
@@ -10751,7 +10879,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private void tickMuertosCooldowns() {
         // (2026-10-05) faster by stage: a quarter faster from the start, half again in the storm, twice as fast at the end of the world
-        int k = p4StageReached >= 3 ? 2 : p4StageReached == 2 && (tickCount & 1) == 0 ? 2 : p4StageReached < 2 && (tickCount & 3) == 0 ? 2 : 1;
+        // (2026-12-27, the user: "more brutal": 1.5, 2, 2.5)
+        int k = p4StageReached >= 3 ? 2 + (tickCount & 1) : p4StageReached == 2 ? 2 : 1 + (tickCount & 1);
         dMartilloCd -= k;
         dFiloCd -= k;
         dTrioCd -= k;
@@ -11289,6 +11418,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (t > 5) setBossState(BossState.IDLE);
             return;
         }
+        LivingEntity his = target;
+        target = giantPrey(level, g, target);
         // what it does is the giant's own (tickGiantHazards hits with it): here only when
         int st = p4StageReached;
         // (2026-10-05) everything after it has dug itself out (SpiritGiantEntity.RISE_T); it waits for whatever it is doing
@@ -11307,7 +11438,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 default -> giantSlam(level, g, target, true);
             }
             giganteNext = t + 12;
-            if (st >= 2 && giganteStep % 2 == 0) trio.snap(level, target, 70);
+            if (st >= 2 || giganteStep % 3 == 0) trio.snap(level, prey(level, his), 62);
         }
         if (t >= 450 + o && g.act() == SpiritGiantEntity.IDLE || t >= 560 + o) {
             // (2026-10-06, the user: "I can essentially ignore him") before the storm it no longer sinks when his song for it ends:
@@ -11548,7 +11679,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     private final List<double[]> fusionRings = new ArrayList<>();
     /** Blocks a tick: they can be jumped, one after another as long as they come RING_GAP ticks apart. */
     private static final double RING_SPEED = 0.95;
-    private static final int RING_GAP = 17;
+    static final int RING_GAP = 17;
     private final java.util.Map<Integer, Long> fusionHits = new java.util.HashMap<>();
     private static final double FUSION_UP = 30, FUSION_R = 8;
 
@@ -12092,7 +12223,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         g.lungeTo(to);
         swipeHit.clear();
         Vec3 dir = to.subtract(base).multiply(1, 0, 1).normalize();
-        Fx.warnLine(level, new Vec3(base.x, floor, base.z), to.add(dir.scale(16)), 13F, GIANT_BLUE, SpiritGiantEntity.LUNGE_GO + 4);
+        Fx.warnLine(level, new Vec3(base.x, floor, base.z), to.add(dir.scale(16)), 12F, GIANT_BLUE, SpiritGiantEntity.LUNGE_GO + 4);
         Vec3 h = g.head(0);
         level.playSound(null, h.x, h.y, h.z, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 6.0F, 0.35F);
         level.playSound(null, base.x, floor, base.z, SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 6.0F, 0.6F);
@@ -12126,6 +12257,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             giantNext = 75;
         }
         SpiritGiantEntity g = giant(level);
+        target = giantPrey(level, g, target);
         boolean hunting = p4StageReached < 2 && giantHuntUntil > 0;
         boolean stays = p4StageReached >= 1;
         if (g != null) {
@@ -12197,7 +12329,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (giantGuardCd <= 0 && toHim.length() < 7 && d < 40 && (s != BossState.WINDED || p4StageReached >= 3)) {
                 giantGuardCd = p4StageReached >= 3 ? 150 : 220;
                 // he calls it down on you, pointing
-                if (d < 13) order(level, g, null, () -> { if (target.isAlive()) giantSlam(level, g, target, false); });
+                final LivingEntity it = target;
+                if (d < 13) order(level, g, null, () -> { if (it.isAlive()) giantSlam(level, g, it, false); });
                 else giantSwipe(g, target, toYou.dot(g.right()) > 0 ? SpiritGiantEntity.SWIPE_R : SpiritGiantEntity.SWIPE_L);
                 giantNext = Math.max(giantNext, 45);
                 return;
@@ -12225,7 +12358,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             giantNext = 20;
             return;
         }
-        giantNext = st >= 3 ? 50 + random.nextInt(30) : st == 2 ? 85 + random.nextInt(40) : 105 + random.nextInt(45);
+        giantNext = st >= 3 ? 38 + random.nextInt(26) : st == 2 ? 62 + random.nextInt(34) : 85 + random.nextInt(40);
         // (2026-10-06) what it does is where you are: under it, a hand down on you or a sweep; at its arm's length its lunge,
         // the sweep or its eyes; out of its reach La Mano or its eyes
         List<Integer> moves = new ArrayList<>();
@@ -12383,8 +12516,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 } else if (target != null) {
                     Vec3 want = new Vec3(target.getX(), floor, target.getZ());
                     Vec3 d = want.subtract(giantAim);
-                    // (quicker than you in a straight line, but heavy: turn back across it and it goes by)
-                    double top = 0.3 + 0.03 * st;
+                    // (just behind you as long as you run, and heavy: turn back across it and it goes by)
+                    double top = 0.27 + 0.015 * st;
                     Vec3 pull = d.lengthSqr() < 1e-4 ? Vec3.ZERO : d.normalize().scale(0.022 + 0.004 * st);
                     giantDrift = giantDrift.add(pull);
                     if (giantDrift.length() > top) giantDrift = giantDrift.normalize().scale(top);
@@ -12436,7 +12569,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 for (int k = 0; k <= 12; k++) {
                     double ang = SpiritGiantEntity.swipeAngle(i, 0) + (SpiritGiantEntity.swipeAngle(i, 99) - SpiritGiantEntity.swipeAngle(i, 0)) * k / 12.0;
                     Vec3 p = base.add(f.scale(Math.cos(ang) * r)).add(rt.scale(-Math.sin(ang) * r));
-                    if (arena.contains(p)) Fx.warn(level, new Vec3(p.x, floor, p.z), 4.8F, GIANT_BLUE, 5);
+                    if (arena.contains(p)) Fx.warn(level, new Vec3(p.x, floor, p.z), (float) SpiritGiantEntity.SWIPE_HALF, GIANT_BLUE, 5);
                 }
             }
             if (at >= SpiritGiantEntity.SWIPE_FROM - 1 && at <= SpiritGiantEntity.SWIPE_TO + 1) {
@@ -12455,7 +12588,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                     Vec3 rel = e.position().subtract(base);
                     double fc = rel.dot(f), rc = rel.dot(rt);
                     double dist = Math.sqrt(fc * fc + rc * rc), ang = Math.atan2(-rc, fc);
-                    if (Math.abs(dist - r) > 5.2 + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
+                    if (Math.abs(dist - r) > SpiritGiantEntity.SWIPE_HALF + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
                     swipeHit.add(e.getId());
                     if (deadHit(e, 0.2F)) {
                         Vec3 out = rel.multiply(1, 0, 1).normalize();
@@ -12492,7 +12625,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 double dc = Math.sqrt(e.distanceToSqr(chest.x, e.getY(), chest.z));
                 double dh = Math.min(Math.sqrt(e.distanceToSqr(g.hand(0, 0).x, e.getY(), g.hand(0, 0).z)),
                         Math.sqrt(e.distanceToSqr(g.hand(1, 0).x, e.getY(), g.hand(1, 0).z)));
-                if (dc > 7.0 + e.getBbWidth() / 2 && dh > 4.2) continue;
+                if (dc > 6.0 + e.getBbWidth() / 2 && dh > 3.6) continue;
                 swipeHit.add(e.getId());
                 if (deadHit(e, 0.2F)) {
                     Vec3 side = e.position().subtract(chest).multiply(1, 0, 1);
@@ -12931,10 +13064,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t == 30 && g != null && g.act() == SpiritGiantEntity.IDLE) g.act(SpiritGiantEntity.ROAR);
         if (g != null) g.keep(400);
         // the serpents out of the sky, one after the other, and both
-        if (target != null && t >= 40 && t < end - 90 && t % 46 == 40) trio.snap(level, target, 50);
+        if (target != null && t >= 40 && t < end - 90 && t % 38 == 2) trio.snap(level, prey(level, target), 50);
+        target = giantPrey(level, g, target);
         // El Gigante
         if (g != null && target != null) {
             if (t == 90 || t == 330) giantLaser(g, 22, 60, GIANT_TRACK);
+            if (t == 290 && g.act() == SpiritGiantEntity.IDLE) giantSlam(level, g, target, false);
             if (t == 176 && g.act() == SpiritGiantEntity.IDLE && g.hasHands()) gigante.clapOnce(level, g, target);
             if ((t == 200 || t == 400) && g.act() == SpiritGiantEntity.IDLE) giantSlam(level, g, target, true);
             if (t == 262 && g.act() == SpiritGiantEntity.IDLE) giantSwipe(g, target, random.nextBoolean() ? SpiritGiantEntity.SWIPE_L : SpiritGiantEntity.SWIPE_R);
@@ -13096,6 +13231,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         if (t > Fiesta.PISTA_LEAD && beat != (int) Math.floor(was)) {
             Vec3 f = flatTo(target.position()), side = new Vec3(-f.z, 0, f.x);
             int n = beat % 8;
+            if (n % 4 == 0) target = another(level, target);
             // in, across, in, across the other way, ... and on the eighth he turns
             Vec3 to = n == 7 || t < spinAt + 6 ? position() : target.position().subtract(f.scale(n % 2 == 1 ? 5 : 2.8)).add(side.scale(n % 2 == 0 ? 0 : n == 3 ? -4 : 4));
             Vec3 d = to.subtract(position()).multiply(1, 0, 1);
@@ -13860,9 +13996,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override
     public void die(DamageSource source) {
         if (getBossState() == BossState.DEATH) return;
+        if (!falling && !level().isClientSide && getHealth() > 0) return;          // (told to die by something that did not hurt him)
         if (!ended && level() instanceof ServerLevel level && muertosFight() && arena != null && arena.dead && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             // (2026-12-24, scene 7) not yet: "I can still..."
-            setHealth(1);
+            drop(1);
             if (getBossState().theEnd()) return;
             lastBlow = source;
             champion = source.getEntity() instanceof Player p ? p : lastHurtByPlayer;
@@ -14040,7 +14177,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         }
         ended = true;
         entityData.set(DATA_P4PROP, 7);
-        setHealth(0);
+        drop(0);
         if (champion != null && !champion.isRemoved()) setLastHurtByPlayer(champion);
         die(lastBlow != null ? lastBlow : damageSources().generic());
     }
@@ -14119,6 +14256,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     @Override
     public void remove(RemovalReason reason) {
         bossEvent.removeAllPlayers();
+        if (System.getProperty("papon.autoshot") != null) PaponMod.LOG.info("[boss] taken away, {}, in {} with {} health", reason, getBossState(), getHealth(), new Throwable());
         if (level() instanceof ServerLevel level) clearBeams(level);
         if (reason.shouldDestroy() && level() instanceof ServerLevel level) {
             if (duelGuitarist >= 0) giveGuitarBack(level, false);
@@ -14442,7 +14580,9 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        falling = true;
         super.readAdditionalSaveData(tag);
+        falling = false;
         entityData.set(DATA_PHASE2, tag.getBoolean("Phase2"));
         entityData.set(DATA_FORM, tag.getInt("Form"));
         arena = tag.contains("Arena") ? Coliseum.load(tag.getCompound("Arena")) : null;

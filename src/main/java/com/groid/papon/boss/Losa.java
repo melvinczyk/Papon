@@ -39,6 +39,8 @@ final class Losa {
     void start() { cd = COOLDOWN; }
 
     /** Where he stands on it, or null: he is not on it. */
+    boolean on(Player p) { return slab != null && slab.isAlive() && slab.carries(p); }
+
     @Nullable Double top() { return slab != null && slab.isAlive() && slab.falling(0) < 0 && slab.time(0) >= LosaEntity.UP ? slab.getY() + LosaEntity.H : null; }
 
     /** Where somebody who comes back into the fight now should stand, or null: it is not up. */

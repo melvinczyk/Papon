@@ -547,7 +547,7 @@ final class WildGiant {
             if (at < SpiritGiantEntity.SWIPE_FROM && (int) at % 4 == 0) {
                 for (int k = 0; k <= 12; k++) {
                     double ang = SpiritGiantEntity.swipeAngle(i, 0) + (SpiritGiantEntity.swipeAngle(i, 99) - SpiritGiantEntity.swipeAngle(i, 0)) * k / 12.0;
-                    Fx.warn(level, onGround(base.add(f.scale(Math.cos(ang) * r)).add(rt.scale(-Math.sin(ang) * r))), 4.8F, BLUE, 5);
+                    Fx.warn(level, onGround(base.add(f.scale(Math.cos(ang) * r)).add(rt.scale(-Math.sin(ang) * r))), (float) SpiritGiantEntity.SWIPE_HALF, BLUE, 5);
                 }
             }
             if (at >= SpiritGiantEntity.SWIPE_FROM - 1 && at <= SpiritGiantEntity.SWIPE_TO + 1) {
@@ -566,7 +566,7 @@ final class WildGiant {
                     Vec3 rel = e.position().subtract(base);
                     double fc = rel.dot(f), rc = rel.dot(rt);
                     double dist = Math.sqrt(fc * fc + rc * rc), ang = Math.atan2(-rc, fc);
-                    if (Math.abs(dist - r) > 5.2 + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
+                    if (Math.abs(dist - r) > SpiritGiantEntity.SWIPE_HALF + e.getBbWidth() / 2 || ang < lo || ang > hi) continue;
                     swipeHit.add(e.getId());
                     if (hit(e, 0.2F)) {
                         Vec3 out = rel.multiply(1, 0, 1).normalize();

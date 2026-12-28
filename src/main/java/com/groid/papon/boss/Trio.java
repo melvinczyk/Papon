@@ -38,11 +38,12 @@ final class Trio {
 
     /** Its jaws take this much floor; it stops following you so long before they shut; its neck is this thick after. */
     static final double BITE = 4.4, NECK = 3.2;
-    private static final int LOCK = 17, KINDS = 4, JADE = 0x52FF84;
+    private static final int LOCK = 17, KINDS = 4, MORE = 6, JADE = 0x52FF84;
 
     private final PaponBossEntity him;
     private final List<Snap> snaps = new ArrayList<>();
-    private int kind = -1, end, chain;
+    private int kind = -1, end, chain, from;
+    @Nullable private java.util.UUID rest;
 
     Trio(PaponBossEntity him) { this.him = him; }
 
@@ -58,15 +59,20 @@ final class Trio {
 
     // ------------------------------------------------------------------ the combinations
 
-    void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
+    void tick(ServerLevel level, @Nullable LivingEntity target, int ticks) {
         SpiritGiantEntity g = him.giant(level);
         int st = Math.max(1, him.p4Stage());
+        if (ticks == 1) {
+            from = 0;
+            chain = 0;
+        }
+        int t = ticks - from;
         if (t == 1) {
             int was = kind;
-            do kind = him.getRandom().nextInt(KINDS); while (kind == was);
+            do kind = him.getRandom().nextInt(st >= 2 ? MORE : KINDS); while (kind == was);
+            rest = target == null ? null : him.prey(level, target).getUUID();
             him.espada().clear();
             if (him.getRandom().nextInt(3) > 0) him.say("p4_crush", 40);
-            chain = 0;
             end = 130;
         }
         if (target == null || !target.isAlive()) {
@@ -79,50 +85,89 @@ final class Trio {
                 blow(t, 14, Espada.Blow.R, false);
                 blow(t, 23, Espada.Blow.L, false);
                 blow(t, 37, Espada.Blow.SPIN, false);
-                if (t == 33) hand(level, g, target, 0);
-                if (t == 6) snap(level, target, 76 - t);
+                if (t == 26) hand(level, g, second(level, target), 0);
+                if (t == 6) snap(level, second(level, target), 76 - t);
                 blow(t, 94, Espada.Blow.DOWN, false);
                 end = 104;
             }
             // both hands down, him out of the dust; one more, him off the back of it, and the jaws
             case 1 -> {
-                if (t == 4) hand(level, g, target, 2);
+                if (t == 4) hand(level, g, second(level, target), 2);
                 blow(t, 47, Espada.Blow.R, true);
                 blow(t, 56, Espada.Blow.L, false);
-                if (t == 64) hand(level, g, target, 1);
+                if (t == 64) hand(level, g, second(level, target), 1);
                 blow(t, 100, Espada.Blow.DOWN, false);
-                if (t == 50) snap(level, target, 116 - t);
+                if (t == 50) snap(level, second(level, target), 116 - t);
                 blow(t, 130, Espada.Blow.SPIN, true);
                 end = 138;
             }
             // its palms shut on you, and he is waiting on the way out
             case 2 -> {
-                if (t == 4) hand(level, g, target, 3);
+                if (t == 4) hand(level, g, second(level, target), 3);
                 blow(t, 48, Espada.Blow.DOWN, false);
                 blow(t, 62, Espada.Blow.R, true);
                 blow(t, 71, Espada.Blow.L, false);
-                if (t == 22) snap(level, target, 86 - t);
-                if (t == 78) hand(level, g, target, 0);
+                if (t == 22) snap(level, second(level, target), 86 - t);
+                if (t == 71) hand(level, g, second(level, target), 0);
                 blow(t, 114, Espada.Blow.SPIN, true);
                 end = 122;
+            }
+            // its palms, out of them into a serpent's shadow, its hand round after you, and the other serpent
+            case 4 -> {
+                if (t == 4) hand(level, g, second(level, target), 3);
+                if (t == 8) snap(level, second(level, target), 74 - t);
+                blow(t, 48, Espada.Blow.R, true);
+                blow(t, 57, Espada.Blow.L, false);
+                if (t == 60) hand(level, g, second(level, target), 0);
+                if (t == 50) snap(level, target, 112 - t);
+                blow(t, 100, Espada.Blow.SPIN, true);
+                blow(t, 113, Espada.Blow.L, false);
+                blow(t, 131, Espada.Blow.DOWN, false);
+                end = 138;
+            }
+            // a serpent out of the sky with him right behind it, both hands, and round again
+            case 5 -> {
+                if (t == 2) snap(level, second(level, target), 52 - t);
+                blow(t, 20, Espada.Blow.R, true);
+                blow(t, 29, Espada.Blow.L, false);
+                blow(t, 41, Espada.Blow.SPIN, false);
+                if (t == 34) hand(level, g, second(level, target), 2);
+                if (t == 58) snap(level, target, 120 - t);
+                blow(t, 90, Espada.Blow.DOWN, false);
+                if (t == 94) hand(level, g, second(level, target), 1);
+                blow(t, 108, Espada.Blow.R, true);
+                blow(t, 117, Espada.Blow.L, false);
+                blow(t, 140, Espada.Blow.SPIN, true);
+                end = 147;
             }
             // driven back onto its chest as it comes through the floor
             default -> {
                 blow(t, 14, Espada.Blow.R, true);
                 blow(t, 23, Espada.Blow.L, false);
                 blow(t, 32, Espada.Blow.R, false);
-                if (t == 24) hand(level, g, target, 4);
-                if (t == 12) snap(level, target, 78 - t);
-                if (t == 92) hand(level, g, target, 2);
+                if (t == 16) hand(level, g, second(level, target), 4);
+                if (t == 12) snap(level, second(level, target), 78 - t);
+                if (t == 92) hand(level, g, second(level, target), 2);
                 blow(t, 108, Espada.Blow.L, true);
                 blow(t, 140, Espada.Blow.DOWN, false);
                 end = 148;
             }
         }
         // the end of the world: the other serpent as well
-        if (st >= 3 && t == end - 74) snap(level, target, 62);
+        if (st >= 3 && t == end - 74) snap(level, him.prey(level, target), 62);
         if (!him.espada().run(level, target)) prowl(target);
-        if (t >= end) finish();
+        if (t < end) return;
+        // from the storm on they do not always stop at one
+        if (chain < st - 1 && him.getRandom().nextInt(10) < (st >= 3 ? 7 : 5) && g != null && !him.turning()) {
+            chain++;
+            from = ticks;
+            him.another(level, target);
+        } else finish();
+    }
+
+    /** The one El Gigante and the serpents are at in it: somebody else than he is, while there is anybody. */
+    private LivingEntity second(ServerLevel level, LivingEntity target) {
+        return rest != null && level.getEntity(rest) instanceof net.minecraft.server.level.ServerPlayer p && p.isAlive() && !p.isSpectator() ? p : target;
     }
 
     private void finish() {
@@ -192,6 +237,14 @@ final class Trio {
         if (s.in == null) s.in = look;
         s.in = s.in.lerp(look, 0.12);
         s.in = s.in.lengthSqr() < 0.01 ? look : s.in.normalize();
+        Soles soles = him.mictlan.soles();
+        Vec3 shelter = soles.shelter();
+        if (shelter != null) {
+            // (never through the one place there is to stand)
+            Vec3 off = p.subtract(shelter).multiply(1, 0, 1);
+            double clear = Soles.HOLE + BITE + 2;
+            if (off.length() < clear) p = shelter.add((off.lengthSqr() < 0.01 ? s.in : off.normalize()).scale(clear)).with(net.minecraft.core.Direction.Axis.Y, p.y);
+        } else if (soles.swimming()) p = p.add(s.in.yRot(s.k == 0 ? 1.57F : -1.57F).scale(2.4));          // (up to your neck in it you are slow: to one side of you, and seen for longer)
         s.bite = p;
         s.shuts = level.getGameTime() + sp.snap(p.subtract(s.in.scale(9)).add(0, 16, 0), p.add(s.in.scale(0.6)).add(0, 0.5, 0), s.s0);
     }
@@ -203,9 +256,10 @@ final class Trio {
             SkySerpentEntity sp = him.serpent(level, s.k);
             if (sp == null || now > s.shuts + 110) return true;
             int in = (int) (s.shuts - now);
-            if (in > LOCK && now % 2 == 0 && s.at.isAlive()) aim(sp, s, level);
+            int lock = him.mictlan.soles().swimming() ? 32 : LOCK;
+            if (in > lock && !s.set && now % 2 == 0 && s.at.isAlive()) aim(sp, s, level);
             if (in == LOCK + 12) sp.roar();
-            if (in <= LOCK && !s.set) {
+            if (in <= lock && !s.set) {
                 s.set = true;
                 Fx.warnClosing(level, s.bite, (float) BITE, JADE, Math.max(1, in));
                 level.playSound(null, s.bite.x, s.bite.y + 8, s.bite.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 4.0F, 1.3F);
@@ -242,7 +296,7 @@ final class Trio {
         for (Snap s : new ArrayList<>(snaps)) {
             if (!s.set) continue;
             int in = (int) (s.shuts - now);
-            if (in >= -4) out.add(new double[]{s.bite.x, s.bite.z, BITE + 0.2, Math.max(0, in), LOCK - in});
+            if (in >= -4) out.add(new double[]{s.bite.x, s.bite.z, BITE + 0.2, Math.max(0, in), (him.mictlan.soles().swimming() ? 32 : LOCK) - in});
             else if (in > -100) for (int k = 0; k <= 20; k += 5) out.add(new double[]{s.bite.x, s.bite.z, NECK + 0.4, k, 20});
         }
     }

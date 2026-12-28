@@ -172,7 +172,7 @@ final class FightBot {
     // ------------------------------------------------------------------ are they all the same
 
     private static int step, since, swings;
-    private static double before;
+    private static double before, alone;
     private static float hp;
 
     private static void next(int t) {
@@ -233,14 +233,23 @@ final class FightBot {
             }
             case 2 -> {
                 if (k == 60) before = b.getHealth();
-                if (k > 60 && k <= 160) there(mc, w -> {
+                // (and again with somebody else on their feet beside them: he is as tough as the two of them)
+                if (k == 170) there(mc, w -> partner(w.b, true));
+                if (k == 230) before = b.getHealth();
+                if (k > 60 && k <= 160 || k > 230 && k <= 330) there(mc, w -> {
                     w.b.setBossState(BossState.IDLE);
                     w.b.hurt(w.b.damageSources().playerAttack(w.p), 1_000_000F);
                 });
                 if (k == 166) {
                     double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth();
                     double most = r.damagePerSecond * (2 + r.crit * 5);
+                    alone = did;
                     check("a million a tick for five seconds", did > r.damagePerSecond && did <= most * 1.02, did, most);
+                }
+                if (k == 336) {
+                    double did = (before - b.getHealth()) * r.bossHealth / b.getMaxHealth(), of = alone / (1 + r.extraPlayer);
+                    check("the same from one of two", near(did, of, of * 0.1), did, of);
+                    there(mc, w -> partner(w.b, false));
                     next(t);
                 }
             }
@@ -254,6 +263,14 @@ final class FightBot {
                     w.p.hurt(ModDamage.of(l, ModDamage.SPATULA, w.b, w.b), 10F);
                     check("a blow of ten through netherite, protection XX and armour", near(was - w.p.getHealth(), 10, 0.01), was - w.p.getHealth());
                 });
+                if (k == 100) there(mc, w -> {
+                    w.p.setHealth(w.p.getMaxHealth());
+                    Fight.of(w.b).whole(w.p);
+                    w.p.invulnerableTime = 0;
+                    float was = w.p.getHealth();
+                    w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 100F);
+                    check("one blow is never half of anybody", near(was - w.p.getHealth(), r.mostABlow * w.p.getMaxHealth(), 0.1), was - w.p.getHealth());
+                });
                 if (k == 60) there(mc, w -> {
                     float was = w.p.getHealth();
                     w.p.heal(100);
@@ -261,8 +278,8 @@ final class FightBot {
                     check("all the healing there is", w.p.getHealth() - was <= r.healAtOnce + 0.01 && w.p.getHealth() > was, w.p.getHealth() - was);
                 });
                 if (k == 62) there(mc, w -> w.p.setHealth(10));
-                if (k == 64) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));
-                if (k == 68) there(mc, w -> check("health out of nowhere", w.p.getHealth() < 20, w.p.getHealth()));
+                if (k == 70) there(mc, w -> w.p.setHealth(w.p.getMaxHealth()));          // (well apart: both in one tick of a slow server is no change at all)
+                if (k == 76) there(mc, w -> check("health out of nowhere", w.p.getHealth() < 20, w.p.getHealth()));
                 if (k == 80) there(mc, w -> {
                     w.p.getAbilities().mayfly = w.p.getAbilities().flying = true;
                     w.p.onUpdateAbilities();
@@ -272,9 +289,9 @@ final class FightBot {
                     w.p.getAbilities().mayfly = false;
                     w.p.onUpdateAbilities();
                 });
-                if (k == 120) {
+                if (k == 160) {
                     there(mc, w -> {
-                        w.p.setHealth(w.p.getMaxHealth());
+                        Fight.of(w.b).whole(w.p);
                         for (int i = 0; i < 6; i++) {
                             w.p.invulnerableTime = 0;
                             w.p.hurt(ModDamage.of(w.p.serverLevel(), ModDamage.SPATULA, w.b, w.b), 15F);
@@ -500,7 +517,7 @@ final class FightBot {
 
     private static void strike(Pair w, double share) {
         for (int i = 0; i < 40 && !w.b.turning(); i++) {
-            w.b.setHealth((float) (w.b.getMaxHealth() * share) + 0.5F);
+            w.b.drop((float) (w.b.getMaxHealth() * share) + 0.5F);
             if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
             w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
         }
@@ -561,7 +578,7 @@ final class FightBot {
         if (t == 320) there(mc, w -> {
             PaponMod.LOG.info("[even] {} at {}", w.b.getBossState(), w.b.getHealth());
             w.b.force(BossState.IDLE);
-            w.b.setHealth(w.b.getMaxHealth() * 0.75F + 0.05F);
+            w.b.drop(w.b.getMaxHealth() * 0.75F + 0.05F);
             kill(w);
             for (int i = 0; i < 40 && !w.b.turning(); i++) {
                 if (w.b.getBossState() != BossState.IDLE) w.b.setBossState(BossState.IDLE);
@@ -607,9 +624,10 @@ final class FightBot {
             double far = w.p.distanceTo(w.b);
             w.p.setHealth(1.5F);
             w.b.solo = BossState.IDLE;
+            w.b.devPhaseFour(3);
             for (int i = 0; i < 40 && !w.b.getBossState().theEnd(); i++) {
                 w.b.setBossState(BossState.IDLE);
-                w.b.setHealth(0.4F);
+                w.b.drop(0.4F);
                 w.b.hurt(w.b.damageSources().playerAttack(w.p), 1000F);
             }
             blow(w, 400);
@@ -983,6 +1001,12 @@ final class FightBot {
             me.swing(InteractionHand.MAIN_HAND);
         }
         Vec3 way = ArenaBot.way(mc, me, jump);
+        // (it stands to the ball and keeps its eyes on it: whoever turns to run has hit nothing)
+        if (ball != null && !misses && ball.distanceTo(me.getEyePosition()) < 14) {
+            face(me, ball, 180);
+            keys(mc, 0, 0, jump[0], false);
+            return true;
+        }
         // (nothing of it is coming here: then it is him)
         boolean duck = ArenaBot.duck(me.position()) && !jump[0];
         mc.options.keyShift.setDown(duck);
@@ -1080,15 +1104,65 @@ final class FightBot {
     private static boolean counted;
     private static final List<String> LINE = new ArrayList<>();
 
+    /** ({@code bot4:secs:skill:stage:party}) three more beside the test player, walking round, healed as they are hit: does he share himself out? */
+    private static final boolean PARTY = BOT && ARG.length > 4;
+    private static final Map<String, double[]> SHARE = new TreeMap<>();
+    private static final Map<String, Integer> TURNS = new TreeMap<>();
+    private static net.minecraft.world.entity.LivingEntity onto;
+    private static int switches;
+
+    private static void party(Minecraft mc, int k) {
+        there(mc, w -> {
+            if (COMPANY.isEmpty()) company(w);
+            Fight f = Fight.of(w.b);
+            for (int i = 0; i < COMPANY.size(); i++) {
+                ServerPlayer p = COMPANY.get(i);
+                double[] s = SHARE.computeIfAbsent(p.getGameProfile().getName(), q -> new double[3]);
+                if (p.getHealth() < 39.5F) {
+                    s[0]++;
+                    s[1] += 40 - p.getHealth();
+                    p.setHealth(40);
+                    f.whole(p);
+                }
+                // (one near him, one further out, one far off)
+                double a = k * 0.012 * (i % 2 == 0 ? 1 : -1) + i * 2.1, r = 8 + 9 * i;
+                p.moveTo(sand.x + Math.cos(a) * r, floor(w) + 0.1, sand.z + Math.sin(a) * r, 0, 0);
+                s[2] = f.had(p);
+            }
+            SHARE.computeIfAbsent("(you)", q -> new double[3])[2] = f.had(w.p);
+            if (w.b.getTarget() != null && w.b.getTarget() != onto) {
+                onto = w.b.getTarget();
+                switches++;
+                TURNS.merge(onto.getName().getString(), 1, Integer::sum);
+            }
+            if (k % 400 == 399) {
+                StringBuilder o = new StringBuilder();
+                SHARE.forEach((n, s) -> o.append(String.format(Locale.ROOT, "  %s %.1f s of him, hit %.0f times for %.0f;", n, s[2], s[0], s[1])));
+                PaponMod.LOG.info("[party] {} s: {} switches {} standing {}{}", (k + 1) / 20, switches, TURNS, f.up(), o);
+            }
+        });
+    }
+
+    private static int lostFor;
+
     private static void bot(Minecraft mc, int t) {
         if (t == 110) AutoShot.run("give @s netherite_sword", "effect give @s saturation 100000 1 true");
         if (t == 130) AutoShot.run("execute at @s rotated 0 0 run papon boss");
         PaponBossEntity b = him(mc);
         LocalPlayer me = mc.player;
         if (t < 140 || b == null) {
-            if (start > 0 && t > start + 40) finish(mc, null, t);
+            if (start > 0 && t > start + 40) {
+                if (lostFor++ == 0) {
+                    PaponMod.LOG.info("[bot] LOST him: you at {}, spectating {}, dead {}, camera {}", me.position(), me.isSpectator(), me.isDeadOrDying(), mc.gameRenderer.getMainCamera().getPosition());
+                    for (var e : mc.level.entitiesForRendering()) if (e instanceof PaponBossEntity o) PaponMod.LOG.info("[bot] LOST but there: {} removed {} box {}", o, o.isRemoved(), o.getBoundingBox());
+                    there(mc, w -> PaponMod.LOG.info("[bot] LOST server has him: {} in {}, {} from you", w.b, w.b.getBossState(), w.b.distanceTo(w.p)));
+                }
+                if (lostFor > 100) finish(mc, null, t);
+            }
             return;
         }
+        if (lostFor > 0) PaponMod.LOG.info("[bot] LOST him for {} ticks", lostFor);
+        lostFor = 0;
         BossState s = b.getBossState();
         if (TWO && t == 170) there(mc, w -> {
             w.b.force(BossState.IDLE);
@@ -1108,6 +1182,12 @@ final class FightBot {
         if (start < 0) {
             start = t;
             PaponMod.LOG.info("[bot] skill {}, {} s of it", SKILL, SECONDS);
+        }
+        if (PARTY) party(mc, t - start);
+        // (his bar, as you see it)
+        if (t == start + 60 || t == start + 1200 || t == start + 3000) {
+            mc.options.hideGui = false;
+            shot(mc, "bot_bar_" + (t - start));
         }
         if (hp <= 0) hp = me.getHealth();
         if (s != was) {

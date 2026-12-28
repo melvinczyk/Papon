@@ -16,7 +16,8 @@ minecraft {
 
     runs {
         configureEach {
-            workingDirectory project.file('run')
+            // (-Prundir=<folder>: a copy of run/, so that two tests can go at once)
+            workingDirectory project.file(project.findProperty('rundir') ?: 'run')
             property 'forge.logging.markers', ''
             property 'forge.logging.console.level', 'info'
             // GeckoLib's mixins are SRG-named; remap them to the dev (official) names or the dev
@@ -49,7 +50,7 @@ minecraft {
                 args '--quickPlaySingleplayer', 'papon_shots'
             }
         }
-        server { args '--nogui', '-mixin.config=cinematicengine.mixins.json' }
+        server { args '--nogui', '-mixin.config=cinematicengine.mixins.json', '-mixin.config=papon.mixins.json' }
     }
 }
 
@@ -201,6 +202,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.jar.archiveVersion,
                 'Implementation-Vendor' : mod_authors,
+                'MixinConfigs'          : 'papon.mixins.json',
         ])
     }
     finalizedBy 'reobfJar'

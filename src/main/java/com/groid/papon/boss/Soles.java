@@ -44,6 +44,17 @@ final class Soles {
 
     Soles(PaponBossEntity him) { this.him = him; }
 
+    /** The hole in the sky, while it is the only place there is (null: none). */
+    @Nullable Vec3 shelter() { return on(2) ? hole : null; }
+
+    /** The bowl is full of water. */
+    boolean swimming() { return on(3); }
+
+    private boolean on(int sun) {
+        int t = him.ticksInState();
+        return him.getBossState() == BossState.P4_SOLES && t >= SUN[sun] && t < SUN[sun + 1];
+    }
+
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
         if (him.devCentre() == null || target == null || t >= LAST) {
             him.setBossState(BossState.IDLE);
@@ -88,7 +99,7 @@ final class Soles {
 
     // ------------------------------------------------------------------ the jaguars
 
-    private static final int CROUCH = 9, LEAP = 15, BACK = 22, PACK = 128;
+    private static final int CROUCH = 9, LEAP = 18, BACK = 22, PACK = 128;
     private static final double RING = 11, CLAWS = 2.3;
 
     /** One of the pack: its place in it; and in a leap, since when, from where, where to. */
@@ -97,6 +108,7 @@ final class Soles {
         final double a;
         int at = -1;
         Vec3 from, to;
+        @Nullable LivingEntity who;
         final Set<Integer> hit = new HashSet<>();
 
         Cat(BossProp p, double a) {
@@ -107,10 +119,10 @@ final class Soles {
 
     private final List<Cat> cats = new ArrayList<>();
     private Vec3 prey = Vec3.ZERO;
-    private int next;
+    private int next, leaps;
 
     private void pack(ServerLevel level, LivingEntity target, int u, int st) {
-        int n = 6 + st;
+        int n = 7 + st;
         double floor = him.deadFloor();
         if (u == 0) {
             prey = target.position();
@@ -150,11 +162,12 @@ final class Soles {
             }
             if (best != null) {
                 best.at = u;
+                best.who = him.nth(target, leaps++, 24);
                 best.from = best.p.position();
                 best.hit.clear();
                 sound(level, best.from, SoundEvents.RAVAGER_ROAR, 4, 1.6F);
             }
-            next = u + (st >= 3 ? 11 : 15);
+            next = u + (st >= 3 ? 9 : 12);
         }
         for (Cat c : cats) {
             double a = c.a + u * 0.05;
@@ -163,10 +176,10 @@ final class Soles {
             if (k < 0) to = place;
             else if (k < CROUCH) {
                 to = c.from;
-                face(c.p, target.position().subtract(c.from));
+                face(c.p, (c.who == null ? target : c.who).position().subtract(c.from));
             } else if (k <= CROUCH + LEAP) {
                 if (k == CROUCH) {
-                    c.to = him.sand(him.predict(target, 7), 1);
+                    c.to = him.sand(him.predict(c.who == null ? target : c.who, 7), 1);
                     Fx.warnClosing(level, c.to, (float) CLAWS, GOLD, LEAP);
                 }
                 double q = (k - CROUCH) / (double) LEAP;
@@ -241,7 +254,7 @@ final class Soles {
                 Fx.flash(level, e.position(), 3F);
             }
         }
-        if (u == 70) him.trio.snap(level, target, 34);
+        if (u == 70) him.trio.snap(level, him.prey(level, target), 34);
     }
 
     // ------------------------------------------------------------------ the fire
@@ -319,7 +332,7 @@ final class Soles {
             if (under > -0.6 && u % 6 == 0) Fx.spark(level, e.position().add(0, 1.0, 0), 3, 0.6, 0.5F, WIND);
         }
         if (u % 12 == 0) sound(level, target.position(), SoundEvents.PLAYER_SWIM, 3, 0.6F);
-        if (u == 14 || u == 52 || u == 84 || st >= 3 && u == 34) him.trio.snap(level, target, 34);
+        if (u == 14 || u == 52 || u == 84 || st >= 3 && u == 34) him.trio.snap(level, him.prey(level, target), 34);
     }
 
     // ------------------------------------------------------------------ the earthquake

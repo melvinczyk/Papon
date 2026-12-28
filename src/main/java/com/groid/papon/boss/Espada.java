@@ -50,14 +50,15 @@ final class Espada {
 
     private int held() { return 24 + him.getRandom().nextInt(10); }
 
-    private void compose(boolean gone) {
+    private void compose(boolean gone, boolean away) {
         string.clear();
         var r = him.getRandom();
         if (him.getBossState() == BossState.P4_FILO) {
             // the dead's: on foot, and gone, and out of the air, all in one string; longer by stage
             int st = him.p4Stage();
             for (int k = 0; k < 1 + st; k++) {
-                boolean far = k > 0 && r.nextInt(3) > 0;
+                // (more than one of them: every round of it is somebody else's)
+                boolean far = k == 0 ? away : him.crowd() || r.nextInt(3) > 0;
                 add(k % 2 == 0 ? Blow.R : Blow.L, k == 0 ? 15 : 12, far);
                 add(k % 2 == 0 ? Blow.L : Blow.R, 9, false);
                 if (r.nextBoolean()) add(Blow.SPIN, r.nextInt(3) == 0 ? held() : 12, false);
@@ -86,11 +87,13 @@ final class Espada {
 
     void tick(ServerLevel level, @Nullable LivingEntity target, int t) {
         if (t == 1) {
-            compose(him.getBossState() == BossState.P3_FLASH);
+            compose(him.getBossState() == BossState.P3_FLASH, target != null && him.distanceTo(target) > 9);
             i = clock = 0;
             Sol.cue(level, him.position(), "machete_light", 2.4F, 1);
             him.say(him.getBossState() == BossState.P3_FLASH ? "p3_flash" : him.getBossState() == BossState.P4_FILO ? "p4_martillo" : "p3_combo", 40);
         }
+        // from the storm on a serpent comes down in the middle of it
+        if (target != null && him.getBossState() == BossState.P4_FILO && (t == 14 && him.p4Stage() >= 2 || t == 96 && him.p4Stage() >= 3)) him.trio.snap(level, him.prey(level, target), 62);
         him.getNavigation().stop();
         if (target == null || !target.isAlive() || !run(level, target)) {
             him.noPhysics = false;
@@ -107,6 +110,8 @@ final class Espada {
         Step s = string.get(i);
         clock++;
         int in = s.time - clock, set = s.blow == Blow.DOWN ? DROP : SET;
+        // (gone, and there he is, at somebody else)
+        if (clock == 1 && s.gone) target = him.another(level, target);
         if (clock == 1) begin(level, target, s);
         if (in >= set && !(s.gone && clock == 1)) {
             // on you: he turns with you, and there is no backing off from him
@@ -176,7 +181,7 @@ final class Espada {
         boolean last = i == string.size() - 1;
         switch (s.blow) {
             case R, L -> {
-                for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, REACH, 85)) if (him.strike(e, 11F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.25), 0.2);
+                for (LivingEntity e : him.inCone(level, him.position().add(0, 1, 0), way, REACH, 85)) if (him.strike(e, 9F, ModDamage.DEMIGOD, true)) toss(e, way.scale(0.25), 0.2);
                 Fx.slash(level, him.position().add(0, 1.3, 0).add(way.scale(1.8)), him.getYRot(), 6.5F, Sol.GOLD);
                 Sol.cue(level, foot, "machete_cut", 2.8F, s.blow == Blow.R ? 1 : 1.1F);
                 PaponNetwork.shake(level, foot, 20, 0.35F, 6);
@@ -184,7 +189,7 @@ final class Espada {
                 if (!him.muertosFight()) him.jarana().burst(level, in(him.predict(target, 13)), 14, 2.4, 0.2F, Jarana.RED);
             }
             case SPIN -> {
-                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 13F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), him.getBossState() == BossState.P4_TRIO ? 0.95 : 0.35);
+                for (LivingEntity e : near(level, him.position(), ROUND)) if (him.strike(e, 11F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.5), him.getBossState() == BossState.P4_TRIO ? 0.95 : 0.35);
                 for (int k = 0; k < 3; k++) Fx.slash(level, him.position().add(0, 1.2, 0), him.getYRot() + 120 * k, 7F, k == 0 ? Sol.WHITE : Sol.GOLD);
                 Sol.cue(level, foot, "machete_cut", 3.2F, 0.82F);
                 PaponNetwork.shake(level, foot, 26, 0.5F, 8);
@@ -196,7 +201,7 @@ final class Espada {
                 him.setFlying(false);
                 him.setPos(at.x, floor(), at.z);
                 him.setDeltaMovement(Vec3.ZERO);
-                for (LivingEntity e : near(level, at, UNDER)) if (him.strike(e, 17F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.4), 0.7);
+                for (LivingEntity e : near(level, at, UNDER)) if (him.strike(e, 14F, ModDamage.DEMIGOD, true)) toss(e, away(e).scale(0.4), 0.7);
                 Fx.land(level, at, 7);
                 Fx.chunks(level, at.add(0, 0.4, 0), 26, 0.55F, 0xE8CF94, 1);
                 for (int k = 0; k < 8; k++) Fx.jet(level, at.add(Math.cos(k * 0.785) * 2, 0.1, Math.sin(k * 0.785) * 2), new Vec3(0, 0.8, 0), 1.6F, k % 2 == 0 ? Sol.WHITE : Sol.GOLD);
