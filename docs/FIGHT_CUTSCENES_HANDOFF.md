@@ -1,5 +1,7 @@
 # Handoff: the boss fight's cutscenes, his death and the credits
 
+**2026-12-28, the user: the player is shown in his cutscenes** ("hes talking to no one, like in phase 2 and 3"). This overrides every "no player model" below for scenes 2b to 6: `boss/Audience` stands you on `AuraScene.YOU` in each shot with room for you; `tools/fight_draw.sh` draws you too, so look at the sheets when a camera is moved.
+
 **Read this first, then the script: `docs/superpowers/specs/2026-12-23-fight-cutscenes-design.md`.** Merged into `main` 2026-12-25; start a new `claude/*` branch from it.
 **Keep this file current: whoever changes, decides or finishes something here updates it in the same commit** (the user's own request, 2026-12-23).
 
@@ -266,6 +268,8 @@ Rules that fell out: the arm on the camera's side is the low one; a prop never c
 - `GodScene.wild`: how many of them are up at any one time (they take turns), never none while he is cheered; `sway`: side to side with his song, all as one, arms up in it once the wings are out; `crest`: on their feet as his car goes by them, all the way round.
 - **Why they were flat, everywhere, always**: a raised arm's turn "outward" goes inward once the arm is past the shoulder, so every arm ever raised in the stands was inside its owner's head (`ColiseumCrowdRenderer.out`, for every mood and scene).
 - **Their arms are never stretched** (the user, on arms pulled out over their heads: "awful, do not stretch them at all"). A cheer is the hop, the sway, the turns and what is in their hands. The one exception is the girl of scene 3 reaching for the rose, approved as she is (`AuraCrowd.hands`).
+
+**After "GO!!!" (2026-12-28, the user: "the mariachi need to gather themselves quickly and the maestro needs to put on his glasses quickly before they play").** They no longer snap from shaking to ready: `BandState.SCRAMBLE`, all thirteen at once (hats, jackets, instruments; panel 457), then close on the maestro, his glasses out of his jacket and on (458, `go.shades`), and the first note. `P3_GO` is 157 ticks. `P3_DANCE` holds the bowl for the whole of the title card, with a second shot of him from the sand.
 
 **He turns on the band** (the user: "the mariachi singer should be scared and have the camera on them because Papon is mad at them and theyre all scared"). `P3_GO`, 119 ticks: he turns round and says nothing (`go.turn` 4); the singer, close, a second and a half (`BandState.QUAKE`, clip `quake`: off the ground, his hat after him and down crooked, shaking, a gulp, a look at the others, back up); "What are you" on his face (`go.line` 34); "WAITING for?!" over all thirteen of them down behind their arms (`go.all` 66, `MariachiEntity.quail`); "GO!!!" (`go.go` 85). The line is the one take it always was.
 

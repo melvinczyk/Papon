@@ -163,6 +163,9 @@ public final class GodCues {
         him(l, "go.go", 0, "papon:god.boom", 0, 0.7F, 0.8F);
         far(l, "go.go", 13, "papon:aura.roar", 0.8F, 1.0F);          // (not over the word)
         far(l, "go.go", 1, "papon:aura.cannon", 0.6F, 1.0F);
+        // (thirteen of them getting up at once)
+        for (int i = 0; i < 5; i++) add(l, "go.scramble", 1 + i * 5, i % 2 == 0 ? "minecraft:item.armor.equip_leather" : "minecraft:block.wood.step", i * 7 % 9 - 4, 1.6, -15.5, 0.55F, 0.85F + 0.09F * (i * 3 % 4));
+        add(l, "go.shades", 10, "papon:finale.ting", 0, 2.3, -14.5, 0.5F, 1.35F);
         add(l, "go.go", 3, "papon:god.gust", 0, 2, -14, 0.4F, 1.0F);
         return m;
     }

@@ -97,7 +97,9 @@ public enum BandState {
     END_TELLS(0),
     END_CRY(0),
     /** The finale (finale/Room): the maestro, across a room that is looking the other way, sees who has come in. */
-    FIN_MAESTRO(0);
+    FIN_MAESTRO(0),
+    /** Phase three: he has told them to GO (boss/GodScene, P3_GO): the hat, the jacket, the instrument; the singer's glasses; and they are a band again. */
+    SCRAMBLE(0);
 
     public final int duration;
 
@@ -121,6 +123,6 @@ public enum BandState {
     /** Up, dressed and holding his instrument. */
     public boolean ready() {
         return this == READY || this == COUNT || this == PLAY || this == BOW || this == SCARED || this == AWED || this == CATCH || this == NERVOUS
-                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == AGAPE || this == DREAD || this == TAKEN || last() || end();
+                || this == SHOCKED || this == HYPED || this == LISTEN || this == FOLLOW || this == GIVE || this == QUAKE || this == SCRAMBLE || this == AGAPE || this == DREAD || this == TAKEN || last() || end();
     }
 }

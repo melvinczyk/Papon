@@ -2018,9 +2018,12 @@ def beats(lengths):
     # nothing; the singer (go.turn + 14); then he says it, and all of them under it (go.all, on "WAITING")
     b['go.turn'], b['go.line'] = 4, 34
     b['go.all'], b['go.go'] = b['go.line'] + 32, b['go.line'] + 51
-    b['go.end'] = b['go.go'] + 34
+    # (2026-12-28, the user: "the mariachi need to gather themselves quickly and the maestro needs to put on his glasses quickly before they play") his face on the word;
+    # all of them at once, hats, collars, instruments (go.scramble); and the maestro, his glasses out and on (go.shades); then the first note
+    b['go.scramble'], b['go.shades'] = b['go.go'] + 15, b['go.go'] + 42
+    b['go.end'] = b['go.go'] + 72
     b['dance.drop'] = int(round(pickup * 20))
-    b['dance.line'] = b['dance.drop'] + 66              # (the whole bowl and the name of his song, long enough to read: client/TitleCard)
+    b['dance.line'] = b['dance.drop'] + 122             # (the whole bowl and the name of his song, long enough to read: client/TitleCard; 2026-12-28, the user: "on screen too short", it was 66)
     b['dance.end'] = b['dance.line'] + L('dance') + 16
     # ---- phase four: the Final Guardian's awakening, every beat from his lines (PaponBossEntity.tickP4*, client/Cinematic,
     # client/MuertosSky, gen_boss_anims b_p4_*). (2026-10-04, retaken: the user found scenes too fast to carry what they mean, so
@@ -2128,7 +2131,7 @@ def beats(lengths):
     b['p4.back'] = b['p4.kneel'] + 70
     b['p4.wings'] = b['p4.back'] + 34
     b['p4.title'] = b['p4.wings'] + 26
-    b['p4.rises'] = b['p4.back'] + 128
+    b['p4.rises'] = b['p4.back'] + 182                  # (his back and the name over it: client/TitleCard, WINGS before p4.wings to here)
     b['p4.smirk6'] = b['p4.rises'] + 64
     b['p4.halfbaked_end'] = b['p4.smirk6'] + 66
     # P4_BOW: the bow (GuardianScene.BOW_*: formed 8, loosed 66, the moon struck 76). (2026-12-24, the user: "it's too sudden ... he shoots the moon, it opens its skull mouth and then the

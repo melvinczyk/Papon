@@ -88,7 +88,7 @@ final class FightBot {
     private static final boolean NEEDS = ARG.length > 1 && (ARG[1].contains("G_") || ARG[1].contains("P4_TRIO") || ARG[1].contains("P4_LOSA") || ARG[1].contains("P4_ALZA") || ARG[1].contains("P4_ECLIPSE"));
 
     /** ({@code moves4, drill4, bot4: ...:<stage>}) and of phase four which part: 1, 2, 3. */
-    private static final int STAGE = ARG.length > 3 ? Integer.parseInt(ARG[3]) : 1, READY = FOUR && !BOT && NEEDS ? 420 : FOUR ? 300 : 260;
+    private static final int STAGE = ARG.length > 3 && ARG[3].matches("\\d+") ? Integer.parseInt(ARG[3]) : 1, READY = FOUR && !BOT && NEEDS ? 420 : FOUR ? 300 : 260;
 
     /** A move by its name: one of his, or El Gigante's ({@code G_clap}: as /papon giant has it). */
     private static BossState named(String n) { return n.startsWith("G_") ? BossState.IDLE : BossState.valueOf(n); }

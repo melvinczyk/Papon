@@ -41,7 +41,7 @@ final class SceneShots {
     /** The states a scene is made of. */
     private static final Map<String, List<BossState>> STATES = Map.of(
             "open", List.of(BossState.P6_OPEN),
-            "god", List.of(BossState.P3_RETURN, BossState.P3_BLACKOUT, BossState.P3_SERENADE, BossState.P3_ASCEND, BossState.P3_VERDICT, BossState.P3_TOSS, BossState.P3_TO_CAR, BossState.P3_CRUSH, BossState.P3_SHOWCAR, BossState.P3_GO),
+            "god", List.of(BossState.P3_RETURN, BossState.P3_BLACKOUT, BossState.P3_SERENADE, BossState.P3_ASCEND, BossState.P3_VERDICT, BossState.P3_TOSS, BossState.P3_TO_CAR, BossState.P3_CRUSH, BossState.P3_SHOWCAR, BossState.P3_GO, BossState.P3_DANCE),
             "tale", List.of(BossState.P4_FALL, BossState.P4_RISEUP, BossState.P4_IGNIS, BossState.P4_PROPHECY, BossState.P4_THRONE),
             "guardian", List.of(BossState.P4_BRETHREN, BossState.P4_SOULS, BossState.P4_HALFBAKED, BossState.P4_BOW, BossState.P4_SERPENTS, BossState.P4_TALKING, BossState.P4_TOBAND, BossState.P4_HONOR, BossState.P4_MUCHACHAS, BossState.P4_GOODTIME),
             "death", List.of(BossState.P5_FALL, BossState.P5_YOU, BossState.P5_GOODBYE, BossState.P5_LOOSE, BossState.P5_THRONE, BossState.P5_FAREWELL),

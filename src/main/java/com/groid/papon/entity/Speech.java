@@ -41,6 +41,9 @@ public final class Speech {
         float voicePitch();
     }
 
+    /** Only the words, for {@code ticks}: a line of his that has no recording yet. */
+    public static void caption(Entity speaker, String key, int ticks) { if (speaker instanceof Speaker s) s.setSpeech(key, ticks); }
+
     /** Says {@code key} as {@code speaker} for {@code ticks}: a bubble, and if {@code chat} a chat line too. */
     public static void say(Entity speaker, ChatFormatting nameColor, String key, boolean chat, boolean gloss, int ticks,
                            Object... args) {

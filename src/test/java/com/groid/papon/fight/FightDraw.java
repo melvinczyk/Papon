@@ -67,7 +67,7 @@ final class FightDraw {
     private static final float[] AT = {0.1F, 0.5F, 0.9F};
 
     /** One tick's camera, and what it did to the picture. */
-    private record Seen(Vec3 eye, Vec3 aim, float fov, float roll, float flash, float blur, float vignette, boolean pov, boolean cut, int shot) {}
+    private record Seen(Vec3 eye, Vec3 aim, float fov, float roll, float flash, float blur, float vignette, boolean pov, boolean cut, int shot, com.groid.papon.boss.DeathScene.You you) {}
 
     private final String scene;
     private final Story story;
@@ -168,7 +168,7 @@ final class FightDraw {
         vignette = Mth.clamp(vignette + (pov ? 0.1F : -0.1F), 0, 1);
         if (jumped || shots < 0) shots++;
         Vec3 eye = Cast.lens.position();
-        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov || Cinematic.aside((int) Cast.get(Cinematic.class, null, "truckShot")), jumped, shots);
+        return new Seen(eye, eye.add(Vec3.directionFromRotation(Cast.lens.getXRot(), Cast.lens.getYRot()).scale(8)), f("fov"), f("roll"), flash, blur, vignette, pov || Cinematic.aside((int) Cast.get(Cinematic.class, null, "truckShot")), jumped, shots, Cinematic.you());
     }
 
     private static void setF(String field, float v) throws Exception {
@@ -450,7 +450,7 @@ final class FightDraw {
             case P3_BLACKOUT, P3_VERDICT -> BandState.AWED;
             case P3_TOSS -> { int d = k.t() - beat("toss.catch", 0); yield d < 0 ? BandState.AWED : r.singer() && d < 30 ? BandState.CATCH : d < 8 ? BandState.AWED : BandState.NERVOUS; }
             case P3_TO_CAR, P3_CRUSH, P3_SHOWCAR -> BandState.NERVOUS;
-            case P3_GO -> k.t() >= beat("go.go", 0) ? BandState.READY : k.t() < beat("go.turn", 0) + 8 + (r.singer() ? 0 : 1 + r.ordinal() * 5 % 9) ? BandState.NERVOUS : r.singer() ? BandState.QUAKE : BandState.SCARED;
+            case P3_GO -> k.t() >= beat("go.go", 0) + GodScene.scramble(r) ? BandState.SCRAMBLE : k.t() < beat("go.turn", 0) + 8 + (r.singer() ? 0 : 1 + r.ordinal() * 5 % 9) ? BandState.NERVOUS : r.singer() ? BandState.QUAKE : BandState.SCARED;
             case P4_FALL, P4_RISEUP, P4_IGNIS -> r.singer() && (k.state() != P4_FALL || k.t() >= beat("p4.jaw", 164) - 8) ? BandState.AGAPE : k.state() == P4_FALL && k.t() < 4 + Math.floorMod(r.ordinal() * 7, 13) ? BandState.PLAY : BandState.SHOCKED;
             case P4_PROPHECY -> k.t() < 20 ? BandState.SHOCKED : BandState.LISTEN;
             default -> BandState.LISTEN;
@@ -474,6 +474,7 @@ final class FightDraw {
             case AWED -> "awed";
             case GIVE -> "give";
             case QUAKE -> "quake";
+            case SCRAMBLE -> "scramble_" + (r.singer() ? "singer" : r.animKind());
             case AGAPE -> "agape";
             case DREAD -> "dread_" + "ab".charAt(i % 2);
             case TAKEN -> "taken_" + "ab".charAt(i % 2);
@@ -1044,7 +1045,8 @@ final class FightDraw {
         o.addProperty("form", k.form());
         o.add("him", body(k.at(), k.yaw(), Cast.boss.getBbHeight(), -1));
         o.add("face", v(BossRenderer.facePos(Cast.boss)));
-        o.addProperty("seen", true);
+        o.addProperty("seen", s.you == null && s.pov);
+        if (s.you != null) o.add("yourself", End.you(s.you));
         o.add("you", body(story.you(k.state()), Cast.you.getYRot(), 1.8F, -1));
         JsonArray l = new JsonArray();
         boolean guardian = GuardianScene.on(k.state()), end = DeathScene.on(k.state());

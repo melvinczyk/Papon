@@ -101,4 +101,12 @@ class FightMathTest {
         assertTrue(most - least < 12, "shared out within a move or two: " + java.util.Arrays.toString(had));
         assertTrue(switches > moves * 0.6, "he moves on: " + switches);
     }
+
+    @Test
+    void everyBlowIsTwoLess() {
+        assertEquals(16, FightMath.eased(18, 2), 1e-9);
+        assertEquals(1, FightMath.eased(2.5, 2), 1e-9);
+        assertEquals(0.5, FightMath.eased(0.5, 2), 1e-9);
+        assertEquals(0, FightMath.eased(0, 2), 1e-9);
+    }
 }

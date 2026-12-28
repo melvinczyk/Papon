@@ -4,5 +4,6 @@
   "package": "com.groid.papon.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["CuriosMixin", "LivingEntityMixin", "ServerPlayerMixin"],
+  "client": ["LevelRendererMixin"],
   "injectors": {"defaultRequire": 0}
 }

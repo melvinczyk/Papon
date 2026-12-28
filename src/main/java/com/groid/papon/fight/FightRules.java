@@ -36,7 +36,7 @@ public final class FightRules {
     public double crit = 1.25;
     /** A full shot, against a second of swings. */
     public double shot = 0.8;
-    /** Everything that is neither a swing nor a shot (spells, summons, auras, thorns), against a second of swings; nothing at all beside a sword that is being swung: it is in the swing already. */
+    /** Everything that is neither a swing nor a shot (spells, auras, thorns), against a second of swings; nothing at all beside a sword that is being swung: it is in the swing already. */
     public double other = 0.6;
     /** Each player on their feet after the first makes him this much tougher. */
     public double extraPlayer = 1;
@@ -48,6 +48,8 @@ public final class FightRules {
     public double mostAtOnce = 0.7;
     /** The most of it that any one blow of his can take. */
     public double mostABlow = 0.45;
+    /** Taken off every blow of his, out of everybody's 40 health (2026-12-28, the user: "tone down the damage on everything by 2"). */
+    public double easedBy = 2;
     /** How fast his attacks run, against how they were first made. */
     public double attackSpeed = 1.1;
     /** Whether charms (Curios) work in it. */
@@ -134,6 +136,7 @@ public final class FightRules {
         r.absorption = num(o, "absorption", r.absorption);
         r.mostAtOnce = num(o, "most_lost_at_once", r.mostAtOnce);
         r.mostABlow = num(o, "most_lost_to_one_blow", r.mostABlow);
+        r.easedBy = num(o, "damage_taken_off_each_blow", r.easedBy);
         r.attackSpeed = num(o, "attack_speed", r.attackSpeed);
         if (o.has("charms_work")) r.charms = o.get("charms_work").getAsBoolean();
         r.returnSeconds = (int) num(o, "return_seconds", r.returnSeconds);
@@ -146,8 +149,8 @@ public final class FightRules {
         JsonObject o = new JsonObject();
         o.addProperty("_help", "Chef Papon's fight: everybody in it has the same stats, whatever they wear. Read again a few seconds after it is saved. player_stats: attribute -> exactly how much of it "
                 + "everybody has; leave_alone: attributes the fight does not touch; every other attribute is what a player with nothing on has. damage_per_second: what anybody's weapon does to him in a "
-                + "second of full swings. crit: a jumping crit against a plain swing. full_shot: a full bow shot against a second of swings. other_damage: spells, summons, auras and thorns "
-                + "together, against a second of swings (nothing while the same player is swinging). each_extra_player: how much tougher he gets with each player on their feet after the first. attack_speed: how fast most of his attacks run (1 to 1.5). healing: food, potions and regeneration together, a second and at once (there is no lifesteal). most_lost_at_once: the most of anybody's health that can go in 1.5 s. most_lost_to_one_blow: and to any one of his blows. charms_work: whether anything worn as a charm does anything. return_seconds: "
+                + "second of full swings. crit: a jumping crit against a plain swing. full_shot: a full bow shot against a second of swings. other_damage: spells, auras and thorns "
+                + "together, against a second of swings (nothing while the same player is swinging). each_extra_player: how much tougher he gets with each player on their feet after the first. damage_taken_off_each_blow: so much less from every blow of his (a small one still does 1). attack_speed: how fast most of his attacks run (1 to 1.5). healing: food, potions and regeneration together, a second and at once (there is no lifesteal). most_lost_at_once: the most of anybody's health that can go in 1.5 s. most_lost_to_one_blow: and to any one of his blows. charms_work: whether anything worn as a charm does anything. return_seconds: "
                 + "how long somebody who died watches from the air while the others fight on.");
         JsonObject s = new JsonObject();
         stats.forEach((k, v) -> s.addProperty(k.toString(), v));
@@ -168,6 +171,7 @@ public final class FightRules {
         o.addProperty("absorption", absorption);
         o.addProperty("most_lost_at_once", mostAtOnce);
         o.addProperty("most_lost_to_one_blow", mostABlow);
+        o.addProperty("damage_taken_off_each_blow", easedBy);
         o.addProperty("attack_speed", attackSpeed);
         o.addProperty("charms_work", charms);
         o.addProperty("return_seconds", returnSeconds);

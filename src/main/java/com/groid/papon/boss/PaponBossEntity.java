@@ -1053,6 +1053,11 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             quipCd = Math.max(quipCd, v.ticks() + 60);
             return;
         }
+        if (line.startsWith("kill_")) {
+            Speech.caption(this, VOICE2 + line, Math.max(ticks, 64));
+            quipCd = Math.max(quipCd, 120);
+            return;
+        }
         Speech.say(this, ChatFormatting.DARK_RED, "speech.papon.boss." + line, true, gloss, ticks);
     }
 
@@ -1084,8 +1089,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         Integer next = retortAt.get(kind);
         if (next != null && tickCount < next) return false;
         java.util.List<String> pool = new java.util.ArrayList<>();
-        for (String l : lines) if (!l.equals(lastRetort) && VoiceLines.line(l) != null) pool.add(l);
-        if (pool.isEmpty()) for (String l : lines) if (VoiceLines.line(l) != null) pool.add(l);
+        for (String l : lines) if (!l.equals(lastRetort) && sayable(l)) pool.add(l);
+        if (pool.isEmpty()) for (String l : lines) if (sayable(l)) pool.add(l);
         if (pool.isEmpty()) return false;
         String line = pool.get(random.nextInt(pool.size()));
         lastRetort = line;
@@ -1094,6 +1099,31 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         say(line, 50);
         return true;
     }
+
+    /**
+     * Somebody is down: what he says, by phase (2026-12-28, the user: "a lot more and theme them based on his phases"): the cook at his truck, the showman, the god, the last guardian. The kill_p* ones
+     * are captions only until they are recorded (docs/VOICE_LINES_TO_REMAKE.md).
+     */
+    private static final String[][] KILLS = {
+            {"kill0", "kill1", "kill_p1_0", "kill_p1_1", "kill_p1_2", "kill_p1_3", "kill_p1_4", "kill_p1_5", "kill_p1_6", "kill_p1_7"},
+            {"kill1", "kill_p2_0", "kill_p2_1", "kill_p2_2", "kill_p2_3", "kill_p2_4", "kill_p2_5", "kill_p2_6", "kill_p2_7"},
+            {"kill_p3_0", "kill_p3_1", "kill_p3_2", "kill_p3_3", "kill_p3_4", "kill_p3_5", "kill_p3_6", "kill_p3_7"},
+            {"kill_p4_0", "kill_p4_1", "kill_p4_2", "kill_p4_3", "kill_p4_4", "kill_p4_5", "kill_p4_6", "kill_p4_7"}};
+    private final java.util.Set<String> killsSaid = new java.util.HashSet<>();
+
+    /** The ones of this phase he has not said yet; all of them again once he has. */
+    private String[] killed() {
+        String[] all = KILLS[isPhaseFour() ? 3 : isPhaseThree() ? 2 : isPhaseTwo() ? 1 : 0];
+        String[] left = java.util.Arrays.stream(all).filter(l -> !killsSaid.contains(l)).toArray(String[]::new);
+        if (left.length > 0) return left;
+        for (String l : all) killsSaid.remove(l);
+        return all;
+    }
+
+    private void said(String line) { killsSaid.add(line); }
+
+    /** Recorded, or one of those that go as a caption. */
+    private static boolean sayable(String line) { return VoiceLines.line(line) != null || line.startsWith("kill_"); }
 
     private final java.util.Map<String, Integer> retortAt = new java.util.HashMap<>();
     private String lastRetort = "";
@@ -1135,7 +1165,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             if (p.isSpectator() || p.isCreative() || p.distanceToSqr(this) > 48 * 48) continue;
             UUID id = p.getUUID();
             if (p.isDeadOrDying()) {
-                if (downed.add(id)) retort("kill", 200, 1F, "kill0", "kill1");
+                if (downed.add(id) && retort("kill", 200, 1F, killed())) said(lastRetort);
                 continue;
             }
             downed.remove(id);
@@ -1991,7 +2021,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
     /** One of them is down, and the rest fight on. */
     public void oneDown(ServerPlayer p) {
         if (level() instanceof ServerLevel level) crowdReact(level, CrowdMood.CHANT, 120);
-        retort("kill", 120, 1F, "kill0", "kill1");
+        if (retort("kill", 120, 1F, killed())) said(lastRetort);
         if (getTarget() == p) setTarget(null);
     }
 
@@ -2063,7 +2093,12 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
             noPhysics = false;                      // (whatever he was in the middle of: he fell through the floor out of a charge)
             crowdReact(level, CrowdMood.CHANT, 90);
         }
-        if (t == 14) say("kill" + random.nextInt(2), 60);
+        if (t == 14) {
+            String[] of = killed();
+            String line = of[random.nextInt(of.length)];
+            said(line);
+            say(line, 60);
+        }
         if (t == REMATCH_BLACK) for (ServerPlayer p : bossEvent.getPlayers()) PaponNetwork.fade(p, 12, 12, 14);
         if (t >= REMATCH_SET) rematch(level);
     }
@@ -5333,7 +5368,7 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
                 if (t == GodScene.at("go.turn") + 8) for (MariachiEntity m : band(level)) m.quail(m.getRole().singer() ? 0 : 1 + m.getRole().ordinal() * 5 % 9);
                 if (t == GodScene.at("go.go")) {
                     crowdRoar(level, 50);
-                    for (MariachiEntity m : band(level)) m.ready();
+                    for (MariachiEntity m : band(level)) m.scramble(GodScene.scramble(m.getRole()));
                     PaponNetwork.shake(level, position(), 64, 0.7F, 14);        // (no dust: it hung over his mouth on the word)
                 }
             }
@@ -9934,6 +9969,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
         BossState s = getBossState();
         // (/kill, the void. Anything else that says it asks nobody is a blow like any other)
         if (told || source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) return struck(source, amount);
+        // (2026-12-28, the user: "Papon cannot be hurt by anything except for the player": Helvar's army killed him) before anybody's events hear of it: what drinks health does it from there
+        if (level() instanceof ServerLevel && Fight.hand(source) == null) return false;
         if (s.intro() || s == BossState.ROAR || s == BossState.WEAK || s == BossState.DEATH || s == BossState.PHASE || s.cutscene() || s.qte()
                 || s == BossState.GRAB || s == BossState.GRAB_COMBO) return false;
         if (source.getEntity() == this || source.getDirectEntity() instanceof MolotovEntity || source.getDirectEntity() instanceof BossProp) {
@@ -10047,6 +10084,8 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     /** His health is going down by our own hand (a blow counted by the fight, a scene, a save being read). */
     private boolean falling;
+    /** ...and as far as this and no further, whoever else has a hand in the blow while it lands (a mod's own events set health outright in the middle of it). */
+    private float floor;
     /** How long a phase of his has been over with its scene still to come. */
     private int dueFor;
 
@@ -10062,17 +10101,27 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
 
     private boolean struck(DamageSource source, float amount) {
         boolean was = falling;
+        float to = floor;
         falling = true;
+        floor = worth >= 0 ? getHealth() - worth : 0;
         try { return super.hurt(source, amount); }
-        finally { falling = was; }
+        finally {
+            falling = was;
+            floor = to;
+        }
     }
 
     /** To {@code health}, up or down. */
     public void drop(float health) {
         boolean was = falling;
+        float to = floor;
         falling = true;
+        floor = 0;
         try { setHealth(health); }
-        finally { falling = was; }
+        finally {
+            falling = was;
+            floor = to;
+        }
     }
 
     /** A share of him gone, whoever did it: never through the end of a phase. */
@@ -10084,7 +10133,10 @@ public class PaponBossEntity extends Monster implements GeoEntity, Speech.Speake
      */
     @Override
     public void setHealth(float health) {
-        if (!falling && !level().isClientSide && health < getHealth()) return;
+        if (!level().isClientSide && health < getHealth()) {
+            if (!falling) return;
+            health = Math.max(health, floor);
+        }
         super.setHealth(health);
     }
 

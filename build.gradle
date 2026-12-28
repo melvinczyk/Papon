@@ -27,6 +27,8 @@ minecraft {
             mods { "${mod_id}" { source sourceSets.main } }
         }
         client {
+            // (its own patches: without this a dev client ran with none of them, the fight's own server in it included)
+            args '-mixin.config=papon.mixins.json'
             // ./gradlew runClient -Pautoshot : quick-play "New World" and let client/dev/AutoShot
             // take screenshots of the truck, the unmasking and the fight (run/screenshots/papon_*.png)
             if (project.hasProperty('autoshot')) {
@@ -111,6 +113,19 @@ def packMods = [
         // Qliphoth Awakening (Chesed, Malkuth, Geburah)
         fdlib         : ['1.0.9', 'fdlib-1.0.9-1.20.1.jar'],
         fdbosses      : ['3.2', 'fdbosses-3.2-1.20.1.jar'],
+        // (2026-12-28) what the players fight with, to test the fight's evening out by hand, and the scrolls it refuses
+        placebo       : ['8.6.3', 'Placebo-1.20.1-8.6.3.jar'],
+        apothicattributes: ['1.3.7', 'ApothicAttributes-1.20.1-1.3.7.jar'],
+        apotheosis    : ['7.3.5-groid5', 'Apotheosis-1.20.1-7.3.5-groid5.jar'],
+        clothconfig   : ['11.1.136', 'cloth-config-11.1.136-forge.jar'],
+        bettercombat  : ['1.9.0', 'bettercombat-forge-1.9.0+1.20.1.jar'],
+        architectury  : ['9.2.14', 'architectury-9.2.14-forge.jar'],
+        fzzyconfig    : ['0.7.6', 'fzzy_config-0.7.6+1.20.1+forge.jar'],
+        kotlinforforge: ['4.12.0', 'kotlinforforge-4.12.0-all.jar'],
+        // (their mixins have no refmap: the dev run needs the copies ../GroidCinematics/GroidWorld/tools/dev_remap_mixins.py makes of the pack's jars, put in libs/ by hand)
+        simplytooltips: ['0.1.5-dev', '(libs) SimplyTooltips-forge-0.1.5-1.20.1-dev.jar'],
+        simplyswords  : ['1.70.2-dev', '(libs) simplyswords-forge-neoforge-1.70.2-1.20.1-dev.jar'],
+        summonerscrolls: ['1.0.6-groid152', 'summonerscrolls-1.0.6-groid152.jar'],
 ]
 
 tasks.register('packLibs') {
@@ -152,7 +167,7 @@ tasks.register('packLibs') {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // (-PnoPackMods: without them; a headless `runServer` needs it, Opposing Force loads a client class there and dies)
-    if (!project.hasProperty('noPackMods')) packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly fg.deobf("blank:${name}:${v[0]}") }
+    if (!project.hasProperty('noPackMods')) packMods.each { name, v -> if (file("libs/${name}-${v[0]}.jar").exists()) runtimeOnly(name == 'kotlinforforge' ? "blank:${name}:${v[0]}" : fg.deobf("blank:${name}:${v[0]}")) }
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
     implementation fg.deobf("blank:cinematicengine:${cinematicengine_version}")
     // the finale's offline simulator (src/test: finale/OfrendaSimTest): checks every tick of a scene and writes its timeline for the animatic

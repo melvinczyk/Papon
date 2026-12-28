@@ -425,11 +425,13 @@ public final class GuardianScene {
     /** What his band lets out in those five shots ("when we pan to the mariachi scared they make no sounds"): {who (BandRole), ticks after p4.band}, and what (voice.band.*), under their
      *  breath until it goes, and as it goes; how loud, how high. Their mouths go by it (client/MariachiModel). */
     public record Cry(int who, int at, String line, float volume, float pitch) {}
-    public static final Cry[] CRIES = {new Cry(1, 2, "fear_a", 0.8F, 1.0F), new Cry(1, GOES[1], "torn_a", 0.9F, 1.0F),
-            new Cry(5, 34, "fear_d", 0.8F, 1.0F), new Cry(4, GOES[4], "torn_c", 0.8F, 1.06F), new Cry(6, GOES[6], "torn_b", 0.85F, 0.94F),
-            new Cry(9, 82, "fear_c", 0.95F, 0.86F), new Cry(9, GOES[9], "torn_a", 0.95F, 0.8F),
-            new Cry(10, 112, "fear_b", 0.7F, 1.05F), new Cry(2, GOES[2], "torn_c", 0.7F, 0.95F), new Cry(8, GOES[8], "torn_b", 0.7F, 1.05F),
-            new Cry(12, 158, "fear_e", 0.85F, 1.0F), new Cry(12, GOES[12], "torn_b", 0.9F, 1.0F)};
+    // (2026-12-28, the user: "when the mariachi are getting their souls taken, some of them are quiet": five of the twelve had nothing as theirs went. Every one of them now, each a voice of his own)
+    public static final Cry[] CRIES = {new Cry(1, 2, "fear_a", 1.0F, 1.0F), new Cry(1, GOES[1], "torn_a", 1.0F, 1.0F),
+            new Cry(5, 32, "fear_d", 1.0F, 1.0F), new Cry(4, GOES[4], "torn_c", 1.0F, 1.06F), new Cry(5, GOES[5], "torn_a", 1.0F, 1.12F), new Cry(6, GOES[6], "torn_b", 1.0F, 0.94F),
+            new Cry(9, 76, "fear_c", 1.0F, 0.86F), new Cry(9, GOES[9], "torn_a", 1.0F, 0.8F),
+            new Cry(10, 108, "fear_b", 1.0F, 1.05F), new Cry(2, GOES[2], "torn_c", 0.95F, 0.95F), new Cry(3, GOES[3], "torn_a", 0.95F, 1.06F), new Cry(7, GOES[7], "torn_b", 0.95F, 0.88F),
+            new Cry(8, GOES[8], "torn_c", 0.95F, 1.12F), new Cry(10, GOES[10], "torn_a", 1.0F, 0.94F), new Cry(11, GOES[11], "torn_b", 1.0F, 1.08F),
+            new Cry(12, 160, "fear_e", 1.0F, 1.0F), new Cry(12, GOES[12], "torn_b", 1.0F, 1.0F)};
 
     /** The mist draws off while he calls them: every one of them is to be seen, and what leaves them. */
     public static float fog(BossState s, float t) { return s == BossState.P4_BRETHREN ? Mth.lerp(ramp(t, 40, 200), 1, 0.12F) : s == BossState.P4_SOULS ? 0.12F : 0; }
