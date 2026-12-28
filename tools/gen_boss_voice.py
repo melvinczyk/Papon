@@ -155,6 +155,10 @@ DIRECTION = {
     'warning': ('animated', NATURAL + 'You are %s, dying, and you suddenly realise something terrible is about to happen to the whole world: quiet and grave, the worry growing with every word, the last word left hanging as if you were cut off.' % STAR),
     # (2026-12-27, the user: "the no sounds stupid and needs to be redone") not a cry any more: it goes out of him
     'itbegan': ('animated', NATURAL + 'You are %s, badly hurt, looking up as the sky breaks open over your people. The thing you have feared for centuries has just happened. First "No": short, low, under your breath, all the air going out of you, stunned, like a man who sees it and does not want to. A real silence. Then "it has already started": quiet, hoarse, grave, slowly understanding it, the voice heavy with dread and going DOWN to the last word. Never shouted, never stretched, never a question, never theatrical.' % STAR),
+    # (and again the same day: "worse, no emotion and very flat") three ways to feel it (tools/begun_takes.py)
+    'horror': ('excited', NATURAL + 'You are %s, on your knees and bleeding, and the sky has just been torn open over everybody you love. "No!" bursts out of you: a gasp of pure horror, the voice jumping up and cracking. You cannot breathe for a moment. Then "it has already STARTED!", loud, shaking, terrified, over the roar of it, climbing to "started" and breaking on it. Huge raw fear, wide eyes, nothing held back.' % STAR),
+    'heartbreak': ('excited', NATURAL + 'You are %s, dying, watching the end of the world you guarded for centuries, and it is too late. "No..." is torn out of you, aching, the voice trembling and close to tears, swelling and then giving way. Then "it has already started": choked, sobbing under the words, "already" wrung out of you, the voice cracking on "started" as you realise you failed them. Enormous grief, never flat, never calm.' % STAR),
+    'desperate': ('excited', NATURAL + 'You are %s, wounded, trying to get up, shouting at the sky in anguish. "No!" from the bottom of the chest, furious and pleading at once, hoarse. A ragged breath. Then "it has ALREADY started!", panicked, urgent, the pitch leaping up on "already" and crashing down on "started", turning to the only person who can stop it. Passionate, frantic, full of voice.' % STAR),
     'lowno': ('animated', NATURAL + 'You are %s, badly hurt, seeing the sky break open over your people: one short, low, hoarse "no", breathed out in disbelief and dread, falling. Not a shout, not stretched, not a question.' % STAR),
     'encore': ('animated', NATURAL + 'You are %s on stage, having just knocked somebody flat in front of a full house. "Encore?": amused, eyebrow up, a hand to your ear, really asking. Then warm and silky, leaning in as if doing them a favour, "for you, amigo", a wicked little pause, and "anything" slow, rich and dangerous, savoured, going down at the end. A showman enjoying himself.' % STAR),
     'wherego': ('excited', NATURAL + 'You are %s on stage, and somebody in the ring is running away from you in the middle of your show. Calling after them across an arena: "Where are you GOING?", loud, insulted and laughing at it at once, the voice swooping up on "going". Then "The show is HERE!", big, proud, arms wide, landing hard on "here". Playful and full of life, never a flat shout.' % STAR),
@@ -960,7 +964,7 @@ PARTS['death_notyet'] = [("No...", 'spent', 0.75), ("Not yet...", 'spent', 0.95)
 PARTS['death_itsyou'] = [("So... it really is true.", 'itistrue', 1.5), ("It's YOU.", 'recognise', 0)]
 PARTS['death_warrior'] = [("The warrior...", 'thewarrior', 0.75), ("from the prophecy.", 'thewarrior', 0)]
 PARTS['death_guardian'] = [("But the world... can't be without a guardian.", 'cantbe', 0.95), ("Not even for a...", 'evenfor', 0)]
-PARTS['death_begun'] = [("No...", 'lowno', 0.9), ("It has already started.", 'itbegan', 0)]
+PARTS['death_begun'] = [("No...", 'lowno', 0.45), ("It has already started.", 'itbegan', 0)]
 PARTS['death_hurry'] = [("HURRY!", 'hurryup', 0.22), ("The world is out of BALANCE!", 'balance', 0)]
 PARTS['death_take'] = [("The throne!", 'begthrone', 0.38), ("Take the THRONE!", 'begthrone', 0)]
 PARTS['death_suits'] = [("Hahaha...", 'chuckle', 1.5), ("It suits you.", 'suitsyou', 0)]
@@ -1355,9 +1359,10 @@ def heard_energy(heard):
 
 # takes chosen by ear over the automatic pick: line -> take index
 PICKED = {
-    # (2026-12-27, by the picture of each: tools' spectrograms and pitch) "No" 130 falling to 100 Hz, out of the whole line's own take (BORROWED); "already" 155 down to 90, a breath, "started" low and hoarse;
+    # (2026-12-27, by the picture of each: spectrograms and pitch) both halves out of one take (BORROWED, tools/begun_takes.py): "No" torn up from 110 to 360 Hz, cracking, and all the way down again; "already" 265,
+    # a catch, "started" 410 breaking down to 280 (a low, quiet one before it, 130 to 100 Hz, was "no emotion and very flat")
     # "Encore?" up, "amigo" let go, a second of nothing, "ANYTHING" 230 down to 110; "GOING" and "HERE" both at 290, the show straight after; "peace" let down, "AND" up at 305 and "salsa" down from it
-    'death_begun.0': 7, 'death_begun.1': 52, 'landed3': 14, 'kite0': 29, 'kill1': 38,
+    'death_begun.0': 0, 'death_begun.1': 0, 'landed3': 14, 'kite0': 29, 'kill1': 38,
     'weak': 9,                                  # (the only one with a real pause: "Feeling... weak?")
     # (2026-12-25, his death again, by the curve of the voice: down at the end of each, and the frantic ones high and moving; the chuckle by an ear for them: tools/voice_tags.py)
     # (the fifth version: the user: "tamer ... every end of the line has his voice pitched up", "find a good NO", "it needs to be sincere"; each of these goes down at its end)
@@ -1393,10 +1398,10 @@ PICKED = {
           'soul_baked': 19, 'soul_iam': 24, 'soul_final': 64}
 # (line, take): where it is cut before its pad, seconds, when Whisper's word times are too far off for cut_pad to find the quiet
 # (part, take): the take of another line it is cut out of
-BORROWED = {('death_begun.0', 7): ('death_begun', 7)}
-CUT = {('death_begun', 7): 0.74, ('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
+BORROWED = {('death_begun.0', 0): ('death_begun_horror', 68), ('death_begun.1', 0): ('death_begun_horror', 68)}
+CUT = {('death_begun.0', 0): 1.10, ('finale_ann_melvin.2', 19): 0.97, ('weak', 9): 3.1}
 # (line, take): seconds into it where what is kept starts ("my sisters" on its own came out in somebody else's voice: said in one breath with "my brothers", and that taken off)
-FROM = {('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
+FROM = {('death_begun.1', 0): 1.10, ('soul_call.1', 8): 1.88, ('weak', 9): 0.52}
 # (line, take): dB off everything over 4.5 kHz (two words that are half S)
 SOFTER = {('soul_call.1', 8): 5}
 # a breath held inside a line, once it is built (--hold): {line: (where, how long, its length with it)}, seconds. "I am Papon...", a second of nothing
@@ -2296,8 +2301,7 @@ def hold():
 
 def taken(line, k):
     """A take's audio, cut by hand where CUT says so."""
-    line, k = BORROWED.get((line, k), (line, k))
-    y, sr = load_mono(take_path(line, k))
+    y, sr = load_mono(take_path(*BORROWED.get((line, k), (line, k))))
     if (line, k) in FROM:
         y, f = y[int(FROM[line, k] * sr):].copy(), int(0.01 * sr)
         y[:f] *= np.linspace(0, 1, f)

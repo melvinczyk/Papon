@@ -9,5 +9,5 @@ One batch, one Modal session: **do not run Modal for a single line**. Add to the
 
 Nothing waiting.
 
-**Done 2026-12-27** (one run, 72 takes a line): `landed3`, `kite0`, `kill1`, and his death's `death_begun` ("No... it has already started.": the drawn out cry of "no" was "stupid"; it is short, low and falling now, a silence, then the rest).
+**Done 2026-12-27** (one run, 72 takes a line): `landed3`, `kite0`, `kill1`, and his death's `death_begun` ("No... it has already started.": the drawn out cry of "no" was "stupid"; a short, low one was then "no emotion and very flat": it is horror 68 of `tools/begun_takes.py` now; heartbreak 65 and desperate 68 are next in line).
 A quip that is remade has to be in `FRESH` (or the build keeps the old one) and gets a direction of its own, with the face it is said with in `FACES`.
