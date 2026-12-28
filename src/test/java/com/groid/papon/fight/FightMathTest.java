@@ -65,14 +65,9 @@ class FightMathTest {
         }
     }
 
-    /** As it is set: two of them together do 1.33 times what one alone does, four 1.6 times. */
+    /** As it is set: four of them together do to him what one alone does, however many of the four are left. */
     @Test
-    void everyExtraPlayerMakesItQuicker() {
-        double extra = new FightRules().extraPlayer;
-        assertEquals(1, FightMath.party(1, extra), E);
-        assertEquals(4 / 3.0, 2 * FightMath.party(2, extra), E);
-        assertEquals(1.6, 4 * FightMath.party(4, extra), E);
-    }
+    void heIsAsToughAsThereAreOfThem() { for (int n = 1; n <= 6; n++) assertEquals(1, n * FightMath.party(n, new FightRules().extraPlayer), E); }
 
     @Test
     void noComboKillsFromFull() {

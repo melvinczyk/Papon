@@ -27,7 +27,7 @@ public final class FightRules {
     /** Attributes the fight does not touch (they decide nothing in it). */
     public Set<ResourceLocation> leave = new LinkedHashSet<>();
     /** His health. */
-    public double bossHealth = 8000;
+    public double bossHealth = 6000;
     /** What anybody's weapon does to him in a second of full swings, whatever the weapon is: a fast one a little at a time, a slow one all at once. */
     public double damagePerSecond = 22;
     /** The slowest and the fastest a weapon can be here, swings a second. */
@@ -39,7 +39,7 @@ public final class FightRules {
     /** Everything that is neither a swing nor a shot (spells, auras, thorns), against a second of swings; nothing at all beside a sword that is being swung: it is in the swing already. */
     public double other = 0.6;
     /** Each player on their feet after the first makes him this much tougher. */
-    public double extraPlayer = 0.5;
+    public double extraPlayer = 1;
     /** All healing together (food, potions, regeneration): so much a second, and so much at once after a while without. No lifesteal at all. */
     public double healPerSecond = 0.75, healAtOnce = 8;
     /** Absorption hearts, at most. */
