@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """The finale's bosses (docs/FINALE_HANDOFF.md §0, note 14): NEW lines only, never a recording from the game (the user, 2026-12-21), each
 in the boss's own Groid World voice, on Modal (tools/voice_modal.py, one container). (2026-12-22, the user: "for all of the spoken
-bosses, get rid of their sfx like reverb or delay and stuff, just have them talk") No effect is put on any of them, and none is cloned:
+bosses, get rid of their sfx like reverb or delay and stuff, just have them talk") No effect is put on any of them, and none is cloned (takes cloned from clean references are marked 'clean'):
 
-  clone  the voice from lines Groid World ships without treatment (Azazel; Helvar's v_, w_, g_; the Paladin's f_), or, where every shipped
-         line has a hall on it (UNROOM), from those lines with the hall taken off again: Groid World adds a known impulse response
-         (gen_voice.impulse_sr), so it is divided back out (unroom), and what is left in the pauses is turned down (hush). The cleaned
-         files stay in tools/.cache/cast_voice/refs/.
+  clone  the voice from a recording with nothing on it (RAW: the Enforcer, Paimon), from lines Groid World ships without treatment (Azazel, the
+         Paladin's f_, Helvar's w_), or, where every shipped line is treated (TREATED), from those with the treatment taken off again
+         (unroom, voice_clean). The cleaned files stay in tools/.cache/cast_voice/refs/.
   design the Obliterator: Groid World's description of his voice, spoken plainly, with none of its vocoder, echo or hall.
   say    the Harbinger: macOS Fred's words on one steady note, the one he has in the game (spoken).
 
@@ -36,6 +35,7 @@ ASSETS = os.path.join(ROOT, 'src/main/resources/assets/papon')
 GROID = os.environ.get('GROID_WORLD', os.path.join(ROOT, '../GroidCinematics/GroidWorld'))
 CACHE = os.path.join(ROOT, 'tools/.cache/cast_voice')
 PAD, TAKES, LUFS = ' Hmm.', 4, -17.0
+LOCAL = False                             # --local: no Modal
 # line: (boss, text, how it is said; for the synthesizer, the text as it is given it)
 LINES = {
     'orion_seat': ('paladin', 'Is this seat taken?',
@@ -95,7 +95,7 @@ LINES = {
 # the bubble's text where it is not the line's
 SUBTITLES = {'harbinger_laser': '...Nice laser.', 'harbinger_cup': '...That IS impressive.', 'maledictus_unpaid': "...You don't even get PAID."}
 # takes chosen over the automatic pick: line -> take
-PICKED = {'helvar_apology': 6, 'helvar_paid': 2}
+PICKED = {'helvar_apology': 6, 'helvar_paid': 2}          # (of the takes there were before CLEAN ones)
 # (line, take): where it is cut (or the span kept), in seconds, when Whisper's word times are too far off to find the quiet before the pad
 CUT = {('helvar_apology', 6): 2.30}
 # what the clone is given to say where the written line reads badly: a run of "ha, ha, ha" came out as four slow separate shouts
@@ -107,13 +107,22 @@ HZ = {'maledictus': 120, 'azazel': 102, 'helvar': 93, 'paladin': 103, 'ignis': 7
 
 # boss: the shipped lines his voice is cloned from
 REFS = {
-    'azazel': ('tend', 'took', 'keep', 'b_idle1'), 'helvar': ('w_page', 'w_wisps', 'g_near', 'w_allow'),
-    'paladin': ('f_thanks', 'f_rest', 'f_name', 'f_knights'), 'ignis': ('b_idle2', 'b_low2', 'b_kill1'),
-    'maledictus': ('mal_cold', 'mal_notyou', 'b_kill1', 'mal_end1'), 'hadean': ('wake_sanctum', 'wake_nights', 'end_gate'),
+    'azazel': ('phase2_a', 'phase2_b', 'b_idle1', 'knight'), 'helvar': ('w_page', 'w_wisps', 'w_allow'),
+    'paladin': ('f_thanks', 'f_rest', 'f_name', 'f_knights'), 'ignis': ('death_quiet', 'death_thanks', 'b_kill2'),
+    'maledictus': ('mal_end2', 'mal_debt', 'mal_end1'), 'hadean': ('wake_sanctum', 'wake_nights', 'end_gate'),
     'paimon': ('s_call', 's_name', 'p_gear'), 'obliterator': ('free_thanks', 'free_see'),
 }
-UNROOM = {'ignis', 'maledictus', 'hadean', 'paimon'}
-HALL = {'ignis', 'hadean'}                # and their first recordings were made in a hall of their own: its tail comes off too (untail)
+# boss: (the recording his voice was first cloned from, with nothing on it, kept in tools/.cache/cast_voice/raw; [(from, to, words)]). Better than any shipped line: used where there is one
+RAW = {
+    'hadean': ('yura.wav', [(65.85, 71.4, 'There are other tarnished, like me, who hunt the bloody fingers.'), (71.5, 75.95, 'If a bloody finger threatens you, use this ring.'),
+                            (76.0, 81.6, 'If fortune takes your side, a hunter will come to your aid.')]),
+    'paimon': ('dung.wav', [(16.2, 25.6, 'Apparently not. You are but a lamb, a stranger to defilement, ignorant of your own ignorance.'),
+                            (26.1, 30.76, "You no longer interest me. I've been long without peace.")]),
+}
+# (2026-12-28, the user: "we just want the voice recordings no post processing") the rest were shipped shifted down, with a copy an octave under, driven, in a hall, and the clones had all of it in them:
+# taken off again (voice_clean), his pitch looked for between these (Hz). Helvar's are as the clone made them, but the recording it had was made in a hall: only that comes off
+TREATED = {'ignis': (58, 170), 'maledictus': (58, 240)}
+HALL = {'ignis', 'maledictus', 'helvar'}
 SAY, DESIGN = {'harbinger': ('Daniel', 165, 37)}, {'obliterator'}        # voice, words a minute, pitch base (37: 75 Hz, his in the game)
 
 
@@ -132,25 +141,6 @@ def unroom(y, sr, v, G):
         rev = np.fft.irfft(np.fft.rfft(x, size) * room, size)[:n]
         x = np.fft.irfft(Y / (1 - wet + wet * np.abs(x).max() / np.abs(rev).max() * room), size)[:n]
     return x[:n - int(seconds * sr)]
-
-
-def untail(y, sr, t60=0.7, ahead=0.05):
-    """The late tail of an unknown hall, taken off by spectral subtraction: in every band what rang 50 ms ago is still there, 60 dB down in
-    t60 seconds; that much is subtracted (never more than 18 dB of anything)."""
-    from scipy.signal import istft, stft
-    size, hop = 768, 192
-    X = stft(y, sr, nperseg=size, noverlap=size - hop)[2]
-    power = np.abs(X) ** 2
-    smooth = power.copy()
-    for i in range(1, power.shape[1]):
-        smooth[:, i] = 0.6 * smooth[:, i - 1] + 0.4 * power[:, i]
-    d = max(1, int(ahead * sr / hop))
-    rings = np.zeros_like(power)
-    rings[:, d:] = np.exp(-13.8 * ahead / t60) * smooth[:, :-d]
-    for i in range(1, power.shape[1]):
-        rings[:, i] = np.maximum(rings[:, i], rings[:, i - 1] * np.exp(-13.8 * hop / sr / t60) * 0.98)
-    gain = np.sqrt(np.maximum(1 - 0.77 * rings / (power + 1e-14), 0.12 ** 2))
-    return istft(X * gain, sr, nperseg=size, noverlap=size - hop)[1][:len(y)]
 
 
 def hush(y, sr, floor=-28.0):
@@ -182,19 +172,30 @@ def wav(parts, sr):
 
 def reference(boss, G):
     """[wav bytes, transcript]: his lines strung together with a breath between them, dry."""
-    parts, sr = [], None
+    import voice_clean as V
+    parts, words = [], []
     os.makedirs(os.path.join(CACHE, 'refs'), exist_ok=True)
-    for l in REFS[boss]:
-        y, sr = shipped(boss, l)
-        if boss in UNROOM:
-            y = unroom(y, sr, G.VOICES[boss], G)
-            y = hush(untail(y, sr), sr, -26.0) if boss in HALL else hush(y, sr)
-            if (boss, l) == ('ignis', 'b_low2'):
-                y = G.cut_lead_burst(y, sr, most=0.9)              # a grunt before the words
+    if boss in RAW:
+        name, cuts = RAW[boss]
+        whole, sr = sf.read(os.path.join(CACHE, 'raw', name), dtype='float64')
+        lines = [('raw%d' % i, whole[int(a * sr):int(b * sr)], w) for i, (a, b, w) in enumerate(cuts)]
+    else:
+        lines = [(l, None, G.LINES[boss][l]) for l in REFS[boss]]
+    for l, y, w in lines:
+        if y is None:
+            y, sr = shipped(boss, l)
+        if boss in TREATED:
+            v, (lo, hi) = G.VOICES[boss], TREATED[boss]
+            import librosa
+            y = V.unsub(V.shelf(V.undrive(unroom(y, sr, v, G), v['drive']), sr), sr, lo, hi)
+            y = librosa.effects.pitch_shift(y, sr=sr, n_steps=-v['pitch'])
+        if boss in HALL:
+            y = hush(V.wpe(y, sr), sr, -30.0)
         y = y / np.abs(y).max() * 0.7
         sf.write(os.path.join(CACHE, 'refs', '%s_%s.wav' % (boss, l)), y, sr, subtype='PCM_16')
         parts += [y, np.zeros(int(0.35 * sr))]
-    return [wav(parts, sr), ' '.join(G.LINES[boss][l] for l in REFS[boss])]
+        words.append(w)
+    return [wav(parts, sr), ' '.join(words)]
 
 
 def batch_of(names, G, more):
@@ -220,7 +221,7 @@ def keep(done, have):
         for k, t in enumerate(done[n], start=len(have[n])):
             with open(os.path.join(d, '%d.wav' % k), 'wb') as f:
                 f.write(t.pop('wav'))
-            have[n].append(t)
+            have[n].append(dict(t, clean=True))
         json.dump(have[n], open(os.path.join(d, 'takes.json'), 'w'), indent=1)
 
 
@@ -257,8 +258,13 @@ def take(names, G, papon=(), more=False, clips=None, loud=(), each=TAKES):
         refs.update(P.references())
         if loud:
             refs['loud'] = P.loud_reference()
-    with modal.enable_output(), voice_modal.app.run():
-        done = voice_modal.clone.remote(refs, batch, each, clips)
+    if LOCAL:
+        import voice_local                                    # this Mac's own graphics card (its docstring: the venv)
+        voice_local.BAR[0] = type('Bar', (), {'update': lambda self: None})()
+        done = voice_local.local()(refs, batch, each, clips)
+    else:
+        with modal.enable_output(), voice_modal.app.run():
+            done = voice_modal.clone.remote(refs, batch, each, clips)
     if clips:
         json.dump(done.pop('#clips'), open(os.path.join(CACHE, 'clips.json'), 'w'), indent=1)
     keep({n: done.pop(n) for n in names}, have)
@@ -350,7 +356,7 @@ def best_take(n, G):
                 heard.append(w)
             want = heard if ''.join(heard).count('ha') >= 3 else ['ha'] * 3
         cut, how = G.cut_pad(y, sr, t['words'], len(want)), 'ok'
-        if (n, k) in CUT:
+        if (n, k) in CUT and not t.get('clean'):
             a, b = CUT[n, k] if isinstance(CUT[n, k], tuple) else (0, CUT[n, k])
             cut, how = y[int(a * sr):int(b * sr)].copy(), 'hand'
             cut[-int(0.06 * sr):] *= np.linspace(1, 0, int(0.06 * sr)) ** 2
@@ -367,7 +373,7 @@ def best_take(n, G):
         high = max(0.0, 12 * np.log2(t['hz'] / HZ[LINES[n][0]]) - 4) if t.get('hz') and LINES[n][0] in HZ else 0.0
         print('%s %d sim %.3f conf %.2f %3d Hz %.2f s %s | %s' % (n, k, t['sim'] or 0, t['conf'], t.get('hz', 0), len(y if cut is None else cut) / sr, how if good else 'cut' if heard == want else 'words', t['heard']))
         score = t['sim'] + 0.15 * t['conf'] - (0.02 if how == 'rung' else 0) - 0.015 * high
-        if PICKED.get(n) == k:
+        if PICKED.get(n) == k and not t.get('clean'):
             score += 9
         if good and (best is None or score > best[0]):
             best = (score, k, cut, sr)
@@ -441,7 +447,9 @@ if __name__ == '__main__':
     ap.add_argument('--check', default='', help='built lines to have heard and compared in the same container (clips.json)')
     ap.add_argument('--prune', action='store_true')
     ap.add_argument('--refs', action='store_true')
+    ap.add_argument('--local', action='store_true', help='takes made on this Mac (tools/voice_local.py)')
     a = ap.parse_args()
+    LOCAL = a.local
     sys.path.insert(0, os.path.join(GROID, 'tools'))
     import gen_voice as G
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
