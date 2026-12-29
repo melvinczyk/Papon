@@ -925,5 +925,6 @@
   "end.shut": {"category": "neutral", "sounds": [{"name": "papon:end/shut", "attenuation_distance": 128}]},
   "end.omen": {"category": "neutral", "sounds": [{"name": "papon:end/omen", "attenuation_distance": 128}]},
   "end.breaks": {"category": "neutral", "sounds": [{"name": "papon:end/breaks", "attenuation_distance": 128}]},
-  "end.bolt": {"category": "neutral", "sounds": [{"name": "papon:end/bolt", "attenuation_distance": 128}]}
+  "end.bolt": {"category": "neutral", "sounds": [{"name": "papon:end/bolt", "attenuation_distance": 128}]},
+  "voice.band.finale_missed": {"sounds": [{"name": "papon:voice/band/finale_missed", "attenuation_distance": 48}]}
 }

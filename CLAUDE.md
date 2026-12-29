@@ -261,6 +261,8 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
   `[truck]`. Vendor `IDLE → TAKING_ORDER → COOKING → SERVING`; with him at the window `INSPECTING → TacoBoss.startFight`: the boss plays the unmasking
   himself (`BossState.TRUCK`, 2026-12-24). Dialogue = lang keys `speech.papon.<who>.<line>` (+ `.gloss`).
 
+- **The maestro's reunion (2026-12-27)**: after he runs through him he cries and says it (`Ofrenda.MISSED`, `voice.band.finale_missed`, `MariachiEntity.sob`, `fin_maestro`'s HOLD); no mic stand on a finale actor. A cue at tick 0 of an engine scene is never run (the credits' song: `state(1, ...)`); from his throne on the stands are silent (`CrowdSounds`).
+
 ## The boss
 - Cataclysm pattern: synced `BossState` + server tick counter, frame-timed hits, one-shot anims with matching lengths.
   `choose()`/`pickWeighted` per phase (`chooseAscended`, `choosePhaseFour`), weighted, last two excluded, staleness forced.

@@ -100,7 +100,7 @@ final class Ahead {
     static final MultiBufferSource.BufferSource NOWHERE = new MultiBufferSource.BufferSource(new BufferBuilder(256), Map.of()) {
         @Override public VertexConsumer getBuffer(RenderType type) {
             if (SEEN.add(type)) { type.setupRenderState(); type.clearRenderState(); }
-            return NOTHING;
+            return nothing();      // (one each: an enchanted item's glint refuses to share one with the item)
         }
 
         @Override public void endLastBatch() {}
@@ -110,7 +110,7 @@ final class Ahead {
         @Override public void endBatch(RenderType type) {}
     };
 
-    private static final VertexConsumer NOTHING = new VertexConsumer() {
+    private static VertexConsumer nothing() { return new VertexConsumer() {
         @Override public VertexConsumer vertex(double x, double y, double z) { return this; }
         @Override public VertexConsumer color(int r, int g, int b, int a) { return this; }
         @Override public VertexConsumer uv(float u, float v) { return this; }
@@ -120,5 +120,5 @@ final class Ahead {
         @Override public void endVertex() {}
         @Override public void defaultColor(int r, int g, int b, int a) {}
         @Override public void unsetDefaultColor() {}
-    };
+    }; }
 }

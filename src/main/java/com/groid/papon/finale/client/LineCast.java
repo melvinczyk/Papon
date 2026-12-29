@@ -369,6 +369,8 @@ public final class LineCast {
                     }
                 }
                 m.actorSpeech(said, age);
+                // (he has had hold of nothing, and looked up: from there on he cries)
+                m.sob = w.name().equals("maestro") && time >= com.groid.papon.finale.Ofrenda.MAESTRO + 88 ? time - (com.groid.papon.finale.Ofrenda.MAESTRO + 88) : -1F;
             } else {
                 String id = w.id();
                 if (id.equals("mutantmonsters:mutant_zombie")) mutantZombie(e, a.anim(), into);

@@ -2297,7 +2297,7 @@ public final class AutoShot {
         } else if (!FinalePerf.on && t >= PERF[perfAt][0] - 10 && t < PERF[perfAt][1]) FinalePerf.on = true;
     }
 
-    private static final int[] CREDITS_AT = {60, 215, 260, 330, 405, 480, 560, 640, 760, 850, 950, 1060, 1140, 1230, 1330, 1400, 1455};
+    private static final int[] CREDITS_AT = {60, 215, 270, 360, 450, 540, 630, 720, 860, 970, 1090, 1220, 1320, 1430, 1570, 1640, 1700};
     private static int creditsNext;
 
     private static void credits(Minecraft mc) {
