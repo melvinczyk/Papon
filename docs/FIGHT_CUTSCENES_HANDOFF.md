@@ -535,7 +535,7 @@ The user: fade to black after the coupon, "Created by: Nicholas Burczyk" and the
 - Dev world `run/saves/papon_shots/stats` has made-up numbers for three of the four, for the look; blindhustler has none on purpose (shows name and face only).
 
 ### How they are built (2026-12-24)
-- `credits/Credits` the clock (1484 t: 1:14, 73 a picture; no list of songs and one picture of the end portal, the last: the user, 2026-12-25) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
+- `credits/Credits` the clock (1730 t: 1:26, 88 a picture; no list of songs and one picture of the end portal, the last: the user, 2026-12-25) and the four names · `credits/PlayerStats` the reader (counters are saved, then read from the files; a player with no file shows name and face only) ·
   `credits/CreditsScene` starts them (server) · `credits/client/CreditsScript` draws them · `PaponNetwork.CreditsStats` carries the numbers (network version 5: server and clients need the same jar).
 - On screen: the pack's own animated logo (`logo.png`, 24 frames in a strip) and under it "Created by Nicholas Burczyk"; 17 pictures, 3.65 s each, with their dates, the first 16 beside the four players (4 pictures each: time played, deaths, killed most by, mobs, bosses, damage, distance,
   counting up), the last alone and large, fading out as the band does.

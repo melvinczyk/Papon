@@ -90,6 +90,8 @@ public class MariachiEntity extends TacoNpc implements Speech.Pitched {
     }
 
     private boolean actor;
+    /** How long one of the finale's has been crying, in ticks; below zero: he is not (finale/client/LineCast). */
+    public float sob = -1F;
 
     /** One of the finale's (they are as they were: no hands and no eyes of client/BandHands' and MariachiModel.gaze's). */
     public boolean actor() { return actor; }

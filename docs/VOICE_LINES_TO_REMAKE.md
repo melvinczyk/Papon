@@ -47,3 +47,13 @@ A quip that is remade has to be in `FRESH` (or the build keeps the old one) and 
 **Also 2026-12-27:** `tale_coupon` (the ticket: "sounds bad and has a hmmm in it"): one read (testing 10 of `tools/line_ways.py`), 0.9 s of nothing before "if YOU were."; next in line moved 59, moved 3. The "hmmm" was the
 pad every line of his is recorded with, left on a take that was never cut (`uncut` in takes.json) and stood in the middle of a joined line. The same was in `truck_who` and `tale_ofcourse`: silence there now, their timing as it was (`HUSHED`).
 **Before picking a take: never one that is `uncut` without a `CUT` for it.**
+
+## The finale's bosses, plain (2026-12-28; the user: "we just want the voice recordings no post processing"; put off by them the same day)
+
+The shipped takes were cloned from Groid World lines with effects on them and copied the effects (most of all the octave-down voice under Ignis, the Enforcer and Maledictus). `tools/gen_cast_voice.py` now clones
+from clean references instead (`RAW`, `TREATED`, `tools/voice_clean.py`; the recordings are in `tools/.cache/cast_voice/raw`, this Mac only). Still to be taken, 15 lines:
+
+    python3.11 tools/gen_cast_voice.py --takes enforcer_gate,enforcer_three,enforcer_yeah,helvar_apology,helvar_box,helvar_howmuch,helvar_soulpay,ignis_box,ignis_changed,ignis_doubt,ignis_laugh,maledictus_banger,maledictus_gone,maledictus_unpaid,paimon_notbad
+
+then `--build` the same lines, then `tools/finale_sim.sh` (their lengths move the film). `--local` makes them on this Mac, once the Qwen3-TTS download is finished (2.7 GB were missing). Do not `--build` the old takes
+again: they are now cut in other places than the shipped ones.

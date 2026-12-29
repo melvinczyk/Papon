@@ -36,8 +36,8 @@ public final class CreditsScene {
         play(server, fighters, () -> {
             List<ServerPlayer> here = ids.stream().map(server.getPlayerList()::getPlayer).filter(Objects::nonNull).toList();
             if (!server.isRunning() || here.isEmpty()) { rewards.run(); return; }
-            // (the black the finale has always begun in)
-            for (ServerPlayer p : here) PaponNetwork.fade(p, 1, 110, 1, true);
+            // (black over the crossing only: the finale opens on its own black, and a fade held longer covered "3 Days Later")
+            for (ServerPlayer p : here) PaponNetwork.fade(p, 1, 16, 1, true);
             if (OfrendaScene.play(server, here, rewards) == null) rewards.run();
         });
     }

@@ -4,8 +4,8 @@ import java.util.List;
 
 /**
  * The credits between his death and "3 Days Later" (docs/FIGHT_CUTSCENES_HANDOFF.md), as numbers: ticks from their first black. The song
- * is the second part of the user's record (tools/gen_credits.py): its verse is sung to the end by 1325, as the last picture comes, and the band fades out
- * under it (2026-12-25, the user: not so long, not the whole song, "a natural fade out").
+ * is the second part of the user's record (tools/gen_credits.py): it fades under the singing as the last picture stands, gone
+ * where a phrase ends (2026-12-25, the user: not the whole song, "a natural fade out"; 2026-12-27: "a little longer").
  */
 public final class Credits {
     private Credits() {}
@@ -14,9 +14,9 @@ public final class Credits {
     /** The card on the black: in, out; and how slowly it comes up (2026-12-28, the user: "instant and not long enough". It begins once his house is down: that hitch was the middle of the fade). */
     public static final int CARD = 30, CARD_END = 138, CARD_IN = 64;
     /** The first picture, how long each has, how many share the screen with one player, how long one takes to become the next. */
-    public static final int PICTURES = 150, EACH = 73, PER_PLAYER = 4, CROSS = 18;
+    public static final int PICTURES = 150, EACH = 88, PER_PLAYER = 4, CROSS = 18;
     /** The last picture, alone, begins to go; black; the end. */
-    public static final int LAST_OUT = 1404, BLACK = 1468, END = 1484;
+    public static final int LAST_OUT = 1650, BLACK = 1714, END = 1730;
 
     /** The four, in the order the user named them, by the ids their files go by. */
     public static final List<String[]> PLAYERS = List.of(
