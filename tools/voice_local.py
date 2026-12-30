@@ -147,7 +147,7 @@ class Frames:
             self.codes = self.frame()
         torch.cuda.set_rng_state(rng)
 
-    def run(self, embeds, attention, text, pad, frames):
+    def run(self, embeds, attention, text, pad, frames, heard=None):
         if self.graph is None:
             self.record()
         P = embeds.shape[1]
@@ -167,6 +167,8 @@ class Frames:
         for _ in range(frames - 1):
             self.graph.replay()
             steps.append(((self.hidden.clone(),), self.codes.clone()))
+            if heard:
+                heard(steps[-1][1])
             done |= self.token == self.eos
             if done.all():
                 break
@@ -178,7 +180,7 @@ class Frames:
 def fast(tts):
     """The package's model with its talker's loop replaced; `tts.timing` has the seconds of the last call's loop."""
     talker = tts.model.talker
-    kept = {}
+    kept, tts.heard = {}, None
 
     @torch.inference_mode()
     def generate(inputs_embeds, attention_mask, trailing_text_hidden, tts_pad_embed, max_new_tokens, do_sample, top_k, top_p, temperature,
@@ -198,7 +200,7 @@ def fast(tts):
         torch.cuda.synchronize()
         tts.timing = {'record': time.perf_counter() - t}
         t = time.perf_counter()
-        out = f.run(inputs_embeds, attention_mask, trailing_text_hidden, tts_pad_embed, frames)
+        out = f.run(inputs_embeds, attention_mask, trailing_text_hidden, tts_pad_embed, frames, tts.heard)
         tts.timing.update(loop=time.perf_counter() - t, frames=len(out.hidden_states) - 1)
         return out
 
@@ -210,6 +212,8 @@ def fast(tts):
         # a take at a time in short windows: the package's 300 frames of every take at once run an 8 GB card out of memory
         # (28 s of a 37 s call). The reference in front, cut off afterwards, is left silent but for the lead-in.
         t, dec, out = time.perf_counter(), tokenizer.model.decoder, []
+        if tts.heard:                                              # stream() has decoded it already
+            return [np.zeros(len(e['audio_codes']), np.float32) for e in encoded], tokenizer.get_output_sample_rate()
         for i, e in enumerate(encoded):
             codes = e['audio_codes'].to(talker.device).clamp_min(0).T[None]
             n, up = codes.shape[-1], dec.total_upsample
@@ -267,6 +271,41 @@ def say(tts, prompt, texts, seed=7, **gen):
     gen.setdefault('max_new_tokens', max(map(room, texts)))
     wavs, sr = tts.generate_voice_clone(text=list(texts), language=['English'] * len(texts), voice_clone_prompt=prompt * len(texts), **gen)
     return [(np.asarray(w, np.float32), sr) for w in wavs]
+
+
+def stream(tts, prompt, text, play, first=3, early=2, chunk=4, seed=7, frames=400):
+    """One take, heard while it is made: play(sound, rate) gets the first `first` frames (0.08 s each) as soon as they exist, then
+    every `early` for the first second, then every `chunk` (less work a frame). A short last window is filled up and cut off:
+    nothing later is heard earlier."""
+    dec, rate = tts.model.speech_tokenizer.model.decoder, tts.model.speech_tokenizer.get_output_sample_rate()
+    codes, waiting = list(prompt[0].ref_code[-LEAD:].to(tts.model.talker.device)), []
+
+    @torch.inference_mode()
+    def out():
+        n, size = len(waiting), first if not started else early if len(started) < 5 else chunk
+        started.append(1)
+        lead = codes[-LEAD:]
+        window = torch.stack(lead + waiting + [waiting[-1]] * (size - n)).clamp_min(0).T[None]
+        up = dec.total_upsample
+        wav = dec(window)[0, 0, len(lead) * up:(len(lead) + n) * up].float().cpu().numpy()
+        codes.extend(waiting)
+        waiting.clear()
+        play(wav, rate)
+
+    started = []
+
+    def heard(frame):
+        waiting.append(frame[0])
+        if len(waiting) >= (first if not started else early if len(started) < 5 else chunk):
+            out()
+
+    tts.heard = heard
+    try:
+        say(tts, prompt, [text], seed=seed, max_new_tokens=frames)
+        if waiting:
+            out()
+    finally:
+        tts.heard = None
 
 
 def main():
