@@ -51,9 +51,12 @@ class Speaker:
         self.ask(self.mm.waveOutWrite(self.handle, ctypes.byref(h), ctypes.sizeof(h)))
         self.queued.append((h, buf))
 
-    def close(self):
+    def wait(self):
         while any(not h.flags & 1 for h, _ in self.queued):        # WHDR_DONE
             time.sleep(0.02)
+
+    def close(self):
+        self.wait()
         for h, _ in self.queued:
             self.mm.waveOutUnprepareHeader(self.handle, ctypes.byref(h), ctypes.sizeof(h))
         self.mm.waveOutClose(self.handle)
@@ -62,13 +65,35 @@ class Speaker:
 QUIET, AHEAD = 0.02, 0.24                                          # what counts as a word; seconds of it in hand before he starts
 
 
+def say_aloud(tts, prompt, text, out, seed=7):
+    """The line while it is made: out(sound, rate, begins), begins only for its first piece. The breath of silence the model likes to
+    open with is left out."""
+    held, begun = [np.zeros(0, np.float32)], []
+
+    def go(wav, rate):
+        out(wav, rate, not begun)
+        begun.append(1)
+
+    def play(wav, rate):
+        if begun:
+            return go(wav, rate)
+        wav = np.concatenate((held[0], wav))
+        loud = np.abs(wav) > QUIET
+        held[0] = wav[max(0, int(np.argmax(loud)) - rate // 50):] if loud.any() else wav[:0]
+        if len(held[0]) >= AHEAD * rate:
+            go(held[0], rate)
+
+    voice_local.stream(tts, prompt, text, play, seed=seed)
+    if not begun and len(held[0]):
+        go(held[0], 24000)
+
+
 def answer(tts, prompt, text, mute=False, seed=7):
-    """Says it; returns the sound and what the player noticed: seconds to the first word, silent gaps. The breath of silence the
-    model likes to open with is left out."""
-    pieces, held, seen, speaker = [], [np.zeros(0, np.float32)], {'gaps': [], 'spare': []}, None if mute else Speaker(24000)
+    """Says it; returns the sound and what the player noticed: seconds to the first word, silent gaps."""
+    pieces, seen, speaker = [], {'gaps': [], 'spare': []}, None if mute else Speaker(24000)
     asked = time.perf_counter()
 
-    def out(wav, rate):
+    def out(wav, rate, _):
         if speaker:
             speaker.play(wav)
         now = time.perf_counter()
@@ -81,22 +106,27 @@ def answer(tts, prompt, text, mute=False, seed=7):
         seen['ends'] = max(now, seen.get('ends', 0)) + len(wav) / rate
         pieces.append(wav)
 
-    def play(wav, rate):
-        if pieces:
-            return out(wav, rate)
-        wav = np.concatenate((held[0], wav))
-        loud = np.abs(wav) > QUIET
-        held[0] = wav[max(0, int(np.argmax(loud)) - rate // 50):] if loud.any() else wav[:0]
-        if len(held[0]) >= AHEAD * rate:
-            out(held[0], rate)
-
-    voice_local.stream(tts, prompt, text, play, seed=seed)
-    if not pieces:
-        out(held[0], 24000)
+    say_aloud(tts, prompt, text, out, seed)
     seen['made'] = time.perf_counter() - asked
     if speaker:
         speaker.close()
     return np.concatenate(pieces), seen
+
+
+def ready(voice=None, words=None, size='1.7B', slim=False):
+    """The model and the voice, with everything the card does the first time already done."""
+    import soundfile
+    tts = voice_local.load(size)
+    if voice:
+        y, sr = soundfile.read(voice, dtype='float32')
+        prompt = tts.create_voice_clone_prompt(ref_audio=(y.mean(1) if y.ndim > 1 else y, sr), ref_text=words)
+    else:
+        prompt = voice_local.papon(tts)
+    if slim:
+        voice_local.slim(tts)
+    for _ in range(2):
+        voice_local.stream(tts, prompt, 'Hello there, my friend. Come in, sit down, the tacos are ready.', lambda wav, rate: None)
+    return tts, prompt
 
 
 def main():
@@ -115,14 +145,7 @@ def main():
     if bool(a.voice) != bool(a.words):
         ap.error('--voice and --words go together')
     print('(loading the game...)', flush=True)
-    tts = voice_local.load(a.size)
-    if a.voice:
-        y, sr = soundfile.read(a.voice, dtype='float32')
-        prompt = tts.create_voice_clone_prompt(ref_audio=(y.mean(1) if y.ndim > 1 else y, sr), ref_text=a.words)
-    else:
-        prompt = voice_local.papon(tts)
-    for _ in range(2):                                             # everything the card does the first time, done now
-        voice_local.stream(tts, prompt, 'Hello there, my friend. Come in, sit down, the tacos are ready.', lambda wav, rate: None)
+    tts, prompt = ready(a.voice, a.words, a.size)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     for i in range(a.times):
         print('\nPlayer: %s\n%s: %s' % (a.player, a.name, a.reply), flush=True)

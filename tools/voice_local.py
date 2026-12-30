@@ -9,6 +9,7 @@ sampling included, is recorded once as a CUDA graph and replayed (`Frames`). The
 `fast(model)` swaps it in: generate_voice_clone and the rest are called as before.
 """
 import argparse
+import gc
 import glob
 import os
 import sys
@@ -235,6 +236,42 @@ def fast(tts):
             skip.clear()
 
     tokenizer.decode, tts.generate_voice_clone = decode, generate_voice_clone
+    return tts
+
+
+class Shelf(torch.nn.Module):
+    """A table of word vectors kept in the computer's memory: a line looks up a few dozen of its 150,000 rows."""
+
+    def __init__(self, table, device):
+        super().__init__()
+        self.table, self.device = [table.to('cpu')], device        # in a list: not one of the model's own parameters
+
+    def forward(self, ids):
+        return self.table[0](ids.to('cpu')).to(self.device)
+
+
+def slim(tts):
+    """Off the card what only making a voice needs, and the table of words: room for something else beside it. Call it after the
+    voice is made (create_voice_clone_prompt does not work afterwards) and before it speaks: what stays is laid out again as one block,
+    without the room lost between hundreds of tensors (0.4 GB), and a recorded frame would still point at the old places."""
+    talker, decoder = tts.model.talker, tts.model.speech_tokenizer.model.decoder
+    card = talker.device
+    talker.model.text_embedding = Shelf(talker.model.text_embedding, card)
+    if tts.model.speaker_encoder is not None:
+        tts.model.speaker_encoder.to('cpu')
+    tts.model.speech_tokenizer.model.encoder.to('cpu')
+    talker.to('cpu'), decoder.to('cpu')
+    gc.collect()
+    torch.cuda.empty_cache()
+    talker.requires_grad_(False), decoder.requires_grad_(False)
+    weights = list({id(w): w for m in (talker, decoder) for w in m.parameters()}.values())
+    sizes = [-(-w.numel() * w.element_size() // 256) * 256 for w in weights]
+    block, at = torch.empty(sum(sizes), dtype=torch.uint8, device=card), 0
+    for w, size in zip(weights, sizes):
+        place = block[at:at + w.numel() * w.element_size()].view(w.dtype).view(w.shape)
+        w.data = place.copy_(w.data)
+        at += size
+    talker.to(card), decoder.to(card)                              # the few numbers that are not weights
     return tts
 
 
