@@ -444,6 +444,7 @@ her better and more closely": a real rig, her hips fitted to the rider's in ever
   `voice/boss2.json`.
 - **All cutscene timing comes from `gen_boss_voice.beats`** (from line lengths) into `boss2.json`; read by `VoiceLines.beat` and
   `gen_boss_anims.beat`. After new takes: `gen_boss_voice.py` then `gen_boss_anims.py`. BossState durations are fallbacks.
+- **On this Windows PC's own card** (2026-12-29, RTX 2080 Super, 8 GB): `py -3.13 tools/voice_local.py "a line" ... --takes 4` (cached 1.7B model, a CUDA graph a frame, windowed decode: about 5x realtime for four takes together). Not wired into `gen_boss_voice.py`: no Whisper pick, no `instruct` directions.
 - No reference.mp3 → clone from built lines (`REFS_FROM_LINES`); no ffmpeg → pyloudnorm; run with `PYTHONIOENCODING=utf-8`.
 
 ## Windows notes
